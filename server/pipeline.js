@@ -104,7 +104,13 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
     const questionVideo = Boolean(v.topicInfo.questions?.length);
     const raw = questionVideo ? await deps.writeQuestionScript(v.topicInfo, { log: say }) : await deps.writeScript(v.topicInfo);
     const script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
-    const { theme } = questionVideo ? deps.resolveStyle(script.style || {}, { family: 'exam' }) : deps.resolveStyle(script.style || {});
+    // Story and drama videos always wear their own theme (the CLI does the same in src/index.js).
+    const modeTheme = require('../src/style').modeTheme(cfg.scriptMode);
+    const { theme } = questionVideo
+      ? deps.resolveStyle(script.style || {}, { family: 'exam' })
+      : modeTheme
+        ? deps.resolveStyle(script.style || {}, { forceTheme: modeTheme })
+        : deps.resolveStyle(script.style || {});
     v = await markDone('script', {
       script,
       title: script.title,

@@ -6,6 +6,7 @@
 const { loadHistory } = require('./history');
 const { EXAM_TYPES, checkExamVisual } = require('./examVisuals');
 const { STORY_TYPES, checkStoryVisual } = require('./storyVisuals');
+const { DRAMA_TYPES, checkDramaVisual } = require('./dramaVisuals');
 
 const BASIC_TYPES = ['icon', 'stat', 'list', 'compare'];
 const LIBRARY_TYPES = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor'];
@@ -217,9 +218,14 @@ const CHECK = {
   },
 };
 
-function validateVisual(visual, opts) {
+/**
+ * One scene's visual, cleaned. `scene`: { cast, narration } for drama shots (the video's cast and the words a shot
+ * cuts in on); a drama visual that cannot be checked becomes a plain shot of the main person, never an icon.
+ */
+function validateVisual(visual, opts, scene) {
   const v = visual && typeof visual === 'object' ? visual : {};
   if (BASIC_TYPES.includes(v.type)) return visual;
+  if (DRAMA_TYPES.includes(v.type)) return checkDramaVisual(v, scene || {});
   const icon = { type: 'icon', icon: typeof v.icon === 'string' && v.icon ? v.icon : 'Sparkles' };
   if (EXAM_TYPES.includes(v.type)) return (opts && opts.examGraphics && checkExamVisual(v)) || icon;
   if (STORY_TYPES.includes(v.type)) return checkStoryVisual(v) || icon;
@@ -230,7 +236,8 @@ function validateVisual(visual, opts) {
 
 function validateVisuals(script, opts) {
   if (!script || !Array.isArray(script.scenes)) return script;
-  return { ...script, scenes: script.scenes.map((s) => ({ ...s, visual: validateVisual(s && s.visual, opts) })) };
+  const cast = Array.isArray(script.cast) ? script.cast : [];
+  return { ...script, scenes: script.scenes.map((s) => ({ ...s, visual: validateVisual(s && s.visual, opts, { cast, narration: (s && s.narration) || '' }) })) };
 }
 
 /* ---------- memory: lean away from the graphics the last videos used most ---------- */

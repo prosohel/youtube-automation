@@ -997,5 +997,62 @@
     "fixedAccents": true,
     "dottedPaths": true,
     "walkIn": true
+  },
+  "drama-bd": {
+    "label": "Drama: Bangladeshi animated drama",
+    "mood": "drama mode only: everyday Bangladeshi family / school stories told in quick cuts",
+    "family": "drama",
+    "cast": "desi",
+    "dark": true,
+    "bg": [
+      "#1d1b24",
+      "#14131a"
+    ],
+    "surface": "#fbf7ef",
+    "text": "#fbf7ef",
+    "muted": "rgba(251,247,239,0.6)",
+    "onAccent": "#1d1b24",
+    "accents": [
+      "#ffd23f",
+      "#ff5a4e",
+      "#3fd28a",
+      "#5ab2ff"
+    ],
+    "fixedAccents": true,
+    "track": "rgba(255,255,255,0.14)",
+    "captionBg": "rgba(22,22,28,0.82)",
+    "captionText": "#ffffff",
+    "highlight": "#ffd23f",
+    "shadow": "0 10px 30px rgba(0,0,0,0.35)",
+    "headingFont": "AnekBangla",
+    "headingWeight": "800",
+    "bodyFont": "AnekBangla",
+    "bodyWeight": "700",
+    "bgStyles": [
+      "plain"
+    ],
+    "card": "flat",
+    "radius": 14,
+    "caption": "subtitle",
+    "headline": "none",
+    "badge": false,
+    "transitions": [
+      "cut"
+    ],
+    "motion": "snappy",
+    "particles": false,
+    "leaks": false,
+    "leakHue": 0,
+    "glitch": false,
+    "overlays": [
+      "watermark"
+    ],
+    "thumbIntro": false,
+    "chapter": {
+      "number": "#1d1b24",
+      "title": "#fbf7ef",
+      "book": "#2a1f2e",
+      "dark": "#111015"
+    }
   }
 }

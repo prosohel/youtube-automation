@@ -99,7 +99,7 @@ const SETTINGS_SCHEMA = [
     key: 'VIDEO_INSTRUCTIONS', scope: 'brand', cfg: 'instructions', group: 'channel', type: 'text', default: '', label: 'Video instructions (optional)',
     hint: 'Free text for the script writer: tone, what to always or never do, who the viewer is, how to open and close, words to avoid. Claude follows it for every video of this brand.',
   },
-  { key: 'SCRIPT_MODE', scope: 'brand', cfg: 'scriptMode', group: 'channel', type: 'enum', options: ['idea', 'story', 'essay'], default: 'idea', label: 'Script mode', hint: 'idea = tips/explainers; story = a cartoon parable with one lesson (vox-story theme); essay = a chaptered argument for 5-10 minute videos' },
+  { key: 'SCRIPT_MODE', scope: 'brand', cfg: 'scriptMode', group: 'channel', type: 'enum', options: ['idea', 'story', 'drama', 'essay'], default: 'idea', label: 'Script mode', hint: 'idea = tips/explainers; story = a cartoon parable with one lesson (vox-story theme); drama = an animated Bangla family/school drama in quick cuts, with phone chats, results and a Bangladeshi cast (drama-bd theme); essay = a chaptered argument for 5-10 minute videos' },
   { key: 'VIDEO_FORMAT', scope: 'brand', cfg: 'format', group: 'channel', type: 'enum', options: ['shorts', 'landscape'], default: 'landscape', label: 'Video format' },
   { key: 'TARGET_MINUTES', scope: 'brand', cfg: 'targetMinutes', group: 'channel', type: 'number', default: 3, label: 'Video length (min)', hint: 'Every video, Shorts included. YouTube counts vertical videos up to 3 minutes as Shorts.' },
   { key: 'PRIVACY_STATUS', scope: 'brand', cfg: 'privacy', group: 'channel', type: 'enum', options: ['private', 'unlisted', 'public'], default: 'private', label: 'YouTube privacy' },

@@ -62,8 +62,8 @@ async function findTopic(category) {
 Audience language: ${cfg.language}. Format: ${cfg.format === 'shorts' ? `YouTube Shorts (vertical, ~${length})` : `~${length} landscape video`}.
 ${category ? `Every topic must belong to this category: "${category}".\n` : ''}
 ${cfg.instructions ? `The channel owner's standing instructions for this channel's videos (pick topics that suit them):\n${cfg.instructions}\n` : ''}${cfg.videoPrompt ? `The owner's request for this particular video (every topic must suit it):\n${cfg.videoPrompt}\n` : ''}
-Propose 8 distinct video topics that people are likely searching for right now.
-Prefer evergreen search demand with a fresh angle over pure news chasing.
+${cfg.scriptMode === 'drama' ? `This channel makes short animated DRAMAS from everyday Bangladeshi life (student, family, friends, exams, coaching, job, money, marriage). Propose 8 distinct story premises: topic = the situation in a few words (e.g. two friends study together for the medical admission test, one gets in); angle = the twist that pays it off; hook = the painful or shocking moment the video opens on. Original stories only: no films, shows, books or real people.` : `Propose 8 distinct video topics that people are likely searching for right now.
+Prefer evergreen search demand with a fresh angle over pure news chasing.`}
 ${trends.length ? `Today's trending searches in ${String(cfg.trendGeo).toUpperCase()} (use only if relevant to the niche): ${trends.join('; ')}` : ''}
 ${done.length ? `Already published, do NOT repeat or closely overlap:\n- ${done.join('\n- ')}` : ''}
 

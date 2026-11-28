@@ -13,6 +13,7 @@ const { without3d } = require('./graphics');
 
 const INTRO_SECONDS = 1.8;
 const OUTRO_SECONDS = 2.2;
+const DRAMA_INTRO_SECONDS = 0.5;
 const OVERLAP_FRAMES = 15; // keep in sync with OVERLAP in src/remotion/timeline.js
 const ASSET_DIR = path.join(cfg.ROOT, 'assets'); // downloaded once, reused on every render
 const MUSIC_DIR = path.join(cfg.ROOT, 'music');
@@ -203,7 +204,7 @@ function sceneFrames(sc, fps) {
  * an exam card: a scene with footage draws no graphic, and the card is the scene's content.
  */
 function wantsFootage(sc, visuals) {
-  if (sc.visual && EXAM_TYPES.includes(sc.visual.type)) return false;
+  if (sc.visual && (EXAM_TYPES.includes(sc.visual.type) || sc.visual.type === 'drama')) return false; // a drama shot is the whole frame
   return visuals === 'footage' || (visuals === 'mixed' && Boolean(sc.broll));
 }
 
@@ -322,7 +323,9 @@ async function prepareRender({ scenes, workDir, title, theme, direction, thumbna
   // The beat grid: chosen before the scenes are timed, so cuts, intro and outro can snap to it.
   const plan = cfg.music === 'synth' ? musicPlan({ energy: (theme && theme.energy) || 'normal', dark: Boolean(theme && theme.dark), seed: (theme && theme.seed) || 1 }) : null;
   const grid = plan ? beatGrid(plan.bpm, fps) : null;
-  const introSeconds = grid ? snapUp(Math.round(INTRO_SECONDS * fps), grid.beat) / fps : INTRO_SECONDS;
+  // A drama opens on its hook: a half-second title flash, not the 1.8 s title card.
+  const introBase = theme && theme.family === 'drama' ? DRAMA_INTRO_SECONDS : INTRO_SECONDS;
+  const introSeconds = grid ? snapUp(Math.round(introBase * fps), grid.beat) / fps : introBase;
   const outroSeconds = grid ? snapUp(Math.round(OUTRO_SECONDS * fps), grid.beat) / fps : OUTRO_SECONDS;
 
   const sceneProps = [];

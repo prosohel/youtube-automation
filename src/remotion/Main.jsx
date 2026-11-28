@@ -24,10 +24,11 @@ import { ReelIntro } from './Reel';
 import { CameraMotionBlur } from '@remotion/motion-blur';
 import { Bell } from 'lucide-react';
 import { OVERLAP, buildTimeline } from './timeline';
-import { accentFor, bodyFont, cardStyle, energy, headFont, isReel, isVox, pop, setTheme, theme } from './shared';
+import { accentFor, bodyFont, cardStyle, energy, headFont, isDrama, isReel, isVox, pop, setTheme, theme } from './shared';
 import { MarkerUnderline, Tape, draw } from './Vox';
 import { SceneVisual, VISUAL_START } from './Visuals';
 import { STORY_RENDERED } from './Cast';
+import { DRAMA_RENDERED } from './drama';
 import { EXAM_FULL_CARD } from './exam';
 import { COUNT_FRAMES, ITEM_STAGGER } from './library/timing';
 import { MotionBg, Overlays, Particles } from './Backgrounds';
@@ -40,7 +41,7 @@ import { ThumbCard } from './Thumbnail';
  * are actually flying in or out. The rest of the time the layer renders once (5x cheaper).
  */
 const BlurWhileMoving = ({ moving, children }) =>
-  moving && !isVox() && !isReel() ? ( // paper cutouts and reels have no motion blur
+  moving && !isVox() && !isReel() && !isDrama() ? ( // paper cutouts, reels and drama shots have no motion blur
     <CameraMotionBlur shutterAngle={200} samples={5}>
       {children}
     </CameraMotionBlur>
@@ -102,8 +103,10 @@ const Scene = ({ scene, index, total, isShort, kicker }) => {
   const vox = isVox();
   const reel = isReel();
   // Reel: every held shot keeps moving with a micro push, never a shake.
-  const cam = vox ? null : reel ? 'push' : scene.camera;
-  const e = vox ? 0 : cam === 'punch' ? Math.max(1, energy()) : energy();
+  // Drama shots frame and push their own camera: the scene itself holds still.
+  const drama = isDrama();
+  const cam = vox ? null : drama ? 'still' : reel ? 'push' : scene.camera;
+  const e = vox || drama ? 0 : cam === 'punch' ? Math.max(1, energy()) : energy();
   const punch = Math.min(1, pop(f, fps, OVERLAP, 12));
   const shakeT = f - OVERLAP;
   const shake = shakeT >= 0 && shakeT < 12 ? (1 - shakeT / 12) * 9 * e : 0;
@@ -168,12 +171,12 @@ const Scene = ({ scene, index, total, isShort, kicker }) => {
               />
             )}
             {/* A question, solution or reveal card is the content itself: no headline over it. */}
-            {scene.headline && scene.frames > 60 && !EXAM_FULL_CARD.includes(scene.visual?.type) && !STORY_RENDERED.includes(scene.visual?.type) ? (
+            {scene.headline && scene.frames > 60 && !EXAM_FULL_CARD.includes(scene.visual?.type) && !STORY_RENDERED.includes(scene.visual?.type) && !DRAMA_RENDERED.includes(scene.visual?.type) ? (
               <HeadlineCard text={scene.headline} accent={accent} frames={scene.frames} isShort={isShort} kicker={kicker} seed={index} onFootage={Boolean(scene.bg) && !vox} />
             ) : null}
           </AbsoluteFill>
         </BlurWhileMoving>
-        {scene.emoji && !reel ? <EmojiPop name={scene.emoji} frames={dur} delay={VISUAL_START + 10} isShort={isShort} /> : null}
+        {scene.emoji && !reel && !drama ? <EmojiPop name={scene.emoji} frames={dur} delay={VISUAL_START + 10} isShort={isShort} /> : null}
       </AbsoluteFill>
       <SceneBadge index={index} total={total} accent={accent} frames={scene.frames} isShort={isShort} />
       {/* Timed to the voice only, so the captions never stretch over a question's silent countdown. */}
@@ -434,8 +437,8 @@ const makePresentation = (name, width, height) => {
 const timing = linearTiming({ durationInFrames: OVERLAP, easing: Easing.inOut(Easing.cubic) });
 // A hard cut still has to span OVERLAP frames (the timeline is built on it), so the incoming scene covers the outgoing one at once.
 const cutTiming = linearTiming({ durationInFrames: OVERLAP, easing: () => 1 });
-/** The reel family only ever cuts, whatever the direction picked. */
-const cutOr = (name) => (isReel() ? 'cut' : name);
+/** The reel and drama families only ever cut, whatever the direction (or the critic) picked. */
+const cutOr = (name) => (isReel() || isDrama() ? 'cut' : name);
 const timingFor = (name) => (name === 'cut' ? cutTiming : timing);
 
 const SFX_VOLUME = { whoosh: 0.35, whip: 0.35, ding: 0.3, 'mouse-click': 0.45, switch: 0.4, pop: 0.4, tick: 0.35, riser: 0.28, impact: 0.45, chime: 0.3, swish: 0.3, type: 0.35 };
@@ -515,7 +518,7 @@ export const Main = (props) => {
     <AbsoluteFill style={{ background: T.bg[0] }}>
       <TransitionSeries>
         <TransitionSeries.Sequence durationInFrames={t.introFrames + OVERLAP}>
-          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
+          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isDrama() ? <AbsoluteFill style={{ background: '#0e0e12' }} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
         </TransitionSeries.Sequence>
         {scenes.map((s, i) => (
           <React.Fragment key={i}>

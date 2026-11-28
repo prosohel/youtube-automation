@@ -75,8 +75,8 @@ const sceneTiming = (visual) => {
     for (const themeId of themes) {
       const { theme } = resolveStyle({}, { forceTheme: themeId, seed: 5 });
       if (theme.id !== themeId) throw new Error(`Unknown theme "${themeId}"`);
-      for (const { name, visual: raw } of samples) {
-        const visual = validateVisual(raw, { directGraphics: true, examGraphics: true, language: 'Bangla' });
+      for (const { name, visual: raw, cast, narration } of samples) {
+        const visual = validateVisual(raw, { directGraphics: true, examGraphics: true, language: 'Bangla' }, { cast, narration });
         if (visual.type !== raw.type) log(`Gallery: WARNING sample "${name}" failed validation and shows as an icon`);
         const { voiceFrames, frames, still } = sceneTiming(visual);
         const shots = at ? at.map(Number) : [null];
@@ -95,7 +95,7 @@ const sceneTiming = (visual) => {
           theme,
           scenes: [
             // A realistic 4-word headline (wraps to two lines in some themes); the caption names the sample.
-            { frames, voiceFrames, narration: name, headline: 'অনলাইন প্রতারণার নতুন কৌশল', visual, emoji: null, bg: null, audio: null },
+            { frames, voiceFrames, narration: narration || name, headline: 'অনলাইন প্রতারণার নতুন কৌশল', visual, emoji: null, bg: null, audio: null },
           ],
         };
         const composition = await selectComposition({ serveUrl, id: 'Main', inputProps });

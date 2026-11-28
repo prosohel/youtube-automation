@@ -64,6 +64,8 @@ export const energy = () => ({ calm: 0.5, normal: 1, high: 1.5 })[T.energy] || 1
 export const isVox = () => T.family === 'vox';
 /** Reel family: one accent, left-aligned masked type, hard cuts, micro push; no fades or effects. */
 export const isReel = () => T.family === 'reel';
+/** Drama family: full-frame drawn shots that cut on the voice; hard cuts, the shots move their own camera. */
+export const isDrama = () => T.family === 'drama';
 /** Printed-report motion: connectors as dotted accent lines (theme.dottedPaths) and figures that walk in (theme.walkIn). */
 export const dottedPaths = () => !!T.dottedPaths;
 export const walkIn = () => !!T.walkIn;

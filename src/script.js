@@ -6,6 +6,7 @@ const { listLocalClips } = require('./footage');
 const { directionPrompt, recentDirection } = require('./direction');
 const { BASIC_TYPES, LIBRARY_TYPES, graphicsPrompt, recentGraphics } = require('./graphics');
 const { STORY_TYPES, storyPrompt } = require('./storyVisuals');
+const { DRAMA_TYPES, dramaPrompt } = require('./dramaVisuals');
 const { EMOJI_NAMES } = require('./emoji');
 const { STYLES: THUMB_STYLES, thumbnailPrompt, recentThumbStyles } = require('./thumbnail');
 const speech = require('./speech');
@@ -17,6 +18,52 @@ const ICON_NAMES =
   'BookOpen GraduationCap Briefcase Heart Star Check X Wifi Battery Bell Mail Settings Layers Scale Flame Newspaper ' +
   'Gauge Key Download Play ThumbsUp ChartBar Factory Handshake Palette PenTool Headphones Tv Monitor Server Bug';
 
+// One drama shot: every field a shot kind may use (src/dramaVisuals.js checks which apply to its kind).
+const DRAMA_SHOT = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string' },
+    cue: { type: 'string' },
+    who: { type: 'string' },
+    with: { type: 'string' },
+    mood: { type: 'string' },
+    withMood: { type: 'string' },
+    pose: { type: 'string' },
+    withPose: { type: 'string' },
+    place: { type: 'string' },
+    frame: { type: 'string' },
+    hold: { type: 'string' },
+    say: { type: 'string' },
+    sayBy: { type: 'string' },
+    night: { type: 'boolean' },
+    tag: { type: 'boolean' },
+    name: { type: 'string' },
+    status: { type: 'string' },
+    messages: { type: 'array', items: { type: 'object', properties: { me: { type: 'boolean' }, text: { type: 'string' } }, required: ['text'] } },
+    typing: { type: 'string' },
+    header: { type: 'string' },
+    sub: { type: 'string' },
+    rows: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, ok: { type: 'boolean' } }, required: ['name'] } },
+    mark: { type: 'integer' },
+    verdict: { type: 'string' },
+    pass: { type: 'boolean' },
+    month: { type: 'string' },
+    marks: { type: 'array', items: { type: 'integer' } },
+    stamp: { type: 'string' },
+    title: { type: 'string' },
+    score: { type: 'string' },
+    total: { type: 'string' },
+    from: { type: 'string' },
+    items: { type: 'array', items: { type: 'string' } },
+    ticks: { type: 'integer' },
+    time: { type: 'string' },
+    label: { type: 'string' },
+    withLabel: { type: 'string' },
+    text: { type: 'string' },
+  },
+  required: ['kind'],
+};
+
 const SCRIPT_SCHEMA = {
   type: 'object',
   properties: {
@@ -24,6 +71,11 @@ const SCRIPT_SCHEMA = {
     kicker: { type: 'string' },
     description: { type: 'string' },
     tags: { type: 'array', items: { type: 'string' } },
+    // Drama mode: the people of the story, cast once (checked by src/dramaVisuals.js).
+    cast: {
+      type: 'array',
+      items: { type: 'object', properties: { id: { type: 'string' }, kind: { type: 'string' }, name: { type: 'string' }, skin: { type: 'string' }, color: { type: 'string' }, outfit: { type: 'string' } }, required: ['id', 'kind', 'name'] },
+    },
     style: {
       type: 'object',
       properties: {
@@ -62,7 +114,9 @@ const SCRIPT_SCHEMA = {
           visual: {
             type: 'object',
             properties: {
-              type: { type: 'string', enum: [...BASIC_TYPES, ...LIBRARY_TYPES, ...STORY_TYPES] },
+              type: { type: 'string', enum: [...BASIC_TYPES, ...LIBRARY_TYPES, ...STORY_TYPES, ...DRAMA_TYPES] },
+              // Drama scenes (checked by src/dramaVisuals.js; drama mode only): the shots that cut on the voice.
+              shots: { type: 'array', items: DRAMA_SHOT },
               // Story scenes (checked by src/storyVisuals.js; story mode only).
               character: { type: 'string' },
               skin: { type: 'string' },
@@ -131,6 +185,18 @@ const SCRIPT_SCHEMA = {
   required: ['title', 'kicker', 'description', 'tags', 'scenes', 'style', 'thumbnail'],
 };
 
+/** Drama mode's story rules (the arc of a family / school drama Short) plus how to cast and shoot each scene. */
+const dramaRules = (language) => `- DRAMA MODE. This video is an original animated drama from everyday Bangladeshi life (a student and the family, friends, coaching, exams, a job, a marriage, money at home), told by a narrator in short spoken sentences, like the animated drama Shorts that hold viewers to the end:
+  1. Hook (first 1-2 scenes, under 8 seconds): open on the painful or shocking RESULT first (a result list without the name, a fight, a phone call, tears), with a line of dialogue.
+  2. Flashback: "অথচ ..." or "পাঁচ মাস আগে ...": how it started, the promise or the plan.
+  3. The slide: small concrete signs it was going wrong (marks falling, nights wasted, a lie), each shown on screen.
+  4. The reveal: what was really happening (the twist the hero did not know).
+  5. The turn: the hero changes one concrete habit; show the proof getting better, step by step.
+  6. The payoff and a last twist: the ending lands with a short line of dialogue the viewer will repeat. No moral lecture: the story shows the lesson, the narrator never states it.
+- Dialogue is quoted inside the narration ("মা বললেন, ...") and the same words go in the shot's "say" bubble. Keep scenes short: 1-2 sentences, 5-9 seconds each.
+${dramaPrompt(language)}
+`;
+
 /* ---------- video length ---------- */
 
 const indent = (text) => text.split('\n').map((l) => `  ${l}`).join('\n');
@@ -172,7 +238,8 @@ async function writeScript(topic) {
   const isBangla = speech.isBangla(cfg.language);
   const { words, scenes: sceneCount } = lengthPlan(cfg);
 
-  const story = cfg.scriptMode === 'story';
+  const drama = cfg.scriptMode === 'drama';
+  const story = cfg.scriptMode === 'story' || drama; // drama is a story told in quick cuts: same rules for emoji, B-roll and graphics
   const essay = cfg.scriptMode === 'essay';
   const recent = recentThemes();
   const direction = directionPrompt(cfg, recentDirection());
@@ -190,8 +257,8 @@ Total narration length: about ${words} words (~${minutesLabel(cfg.targetMinutes)
 
 Rules:
 - Spoken-word style: short sentences, no stage directions, no emojis inside the narration, no markdown, nothing that cannot be read aloud.
-- Start with the hook, deliver real value, end with a one-line call to action to subscribe.
-- Only state facts you are confident are true. Do not invent statistics, quotes or studies.
+${drama ? '- Tell the story; the last scene ends on its final beat, then one short line asking viewers to follow for the next story.' : '- Start with the hook, deliver real value, end with a one-line call to action to subscribe.'}
+${drama ? '- The story is fiction: original characters and events. Never retell a film, show or book, never use a real title or a real person\'s name.' : '- Only state facts you are confident are true. Do not invent statistics, quotes or studies.'}
 - Split into ${sceneCount} scenes. Each scene is 1-3 sentences of narration.
 ${ownerInstructions(cfg)}${essay ? `- ESSAY MODE. This is a long explainer that argues ONE thesis, like a written essay read aloud:
   1. Hook (1-2 scenes): a concrete scene, number or question that makes the thesis urgent, then the thesis in one sentence.
@@ -203,8 +270,8 @@ ${ownerInstructions(cfg)}${essay ? `- ESSAY MODE. This is a long explainer that 
 ${isBangla ? `- Narration is read by a text-to-speech voice, so write it for the ear. Use natural, conversational Bangla (not stiff bookish কথ্য-সাধু mixing), proper punctuation (comma for a short pause, দাঁড়ি । for a full stop, ? for questions).
 - Write acronyms letter by letter with spaces as they are said (এ আই, ও টি পি, এস এম এস, বি সি এস), split long English loanwords into their spoken parts (স্মার্ট ফোন, পাস ওয়ার্ড), and prefer everyday spoken words over rare literary ones: the voice mispronounces glued acronyms and bookish words.
 - Write every number in words (e.g. "সত্তর শতাংশ", not "70%") and write English names/terms in Bangla letters (e.g. চ্যাটজিপিটি, গুগল, এআই) so the voice pronounces them correctly. No digits and no Latin letters inside "narration".
-` : ''}- For each scene give a "headline": a punchy on-screen title card of 2-4 words in ${cfg.language} (the key idea of that scene, no punctuation at the end).
-${story ? `- STORY MODE. This video is a short parable told in cartoon scenes, like a picture book: a named main character, a place, a small everyday problem, a turn, and ONE lesson at the end. Think of a tea-stall owner, a student, a rickshaw puller, a shopkeeper, an office worker. Concrete and human, no abstract tips.
+` : ''}- For each scene give a "headline"${drama ? ' (not shown on screen in drama mode; a 2-4 word label of the beat)' : ''}: a punchy on-screen title card of 2-4 words in ${cfg.language} (the key idea of that scene, no punctuation at the end).
+${drama ? dramaRules(cfg.language) : story ? `- STORY MODE. This video is a short parable told in cartoon scenes, like a picture book: a named main character, a place, a small everyday problem, a turn, and ONE lesson at the end. Think of a tea-stall owner, a student, a rickshaw puller, a shopkeeper, an office worker. Concrete and human, no abstract tips.
 - The narration tells the story in short spoken sentences; it may quote the character ("সে বলল, ..."). The lesson is stated once, plainly, in the last two scenes.
 ${storyPrompt(cfg.language)}
 ` : `- For each scene give a "visual", the animated graphic shown on screen. Vary the types across scenes:
@@ -243,8 +310,9 @@ Metadata rules:
     description: 'Submit the finished video script and YouTube metadata.',
     schema: SCRIPT_SCHEMA,
     // A 10-minute Bangla script is 10-14k output tokens: give it about half a second per word on top of 2 min.
-    timeoutSec: scriptTimeoutSec(words),
-    maxTokens: Math.max(8000, Math.round(words * 12)),
+    // Drama scripts also carry 2-4 shots per scene (chats, result rows): about three times the output.
+    timeoutSec: scriptTimeoutSec(words) * (drama ? 2 : 1),
+    maxTokens: Math.max(drama ? 24000 : 8000, Math.round(words * (drama ? 36 : 12))),
   });
 
   if (!script.scenes || !script.scenes.length) throw new Error('Script has no scenes');

@@ -52,9 +52,15 @@ function recentThemes(n = RECENT) {
   return loadHistory().map((e) => e.theme).filter(Boolean).slice(-n);
 }
 
+// Themes that belong to one script mode: never offered or picked for any other video (src/style.js modeTheme).
+const MODE_FAMILIES = ['drama'];
+
+/** The theme a script mode always uses (story: vox-story, drama: drama-bd), or undefined. */
+const modeTheme = (mode) => ({ story: 'vox-story', drama: 'drama-bd' })[mode];
+
 /** Text block for the script prompt: every theme with its mood, or only the themes of `family` (e.g. 'exam'). */
 function themeMenu(family) {
-  return THEME_IDS.filter((id) => !family || THEMES[id].family === family)
+  return THEME_IDS.filter((id) => (family ? THEMES[id].family === family : !MODE_FAMILIES.includes(THEMES[id].family)))
     .map((id) => `  - ${id}: ${THEMES[id].label} (${THEMES[id].mood})`)
     .join('\n');
 }
@@ -76,11 +82,11 @@ function resolveStyle(requested = {}, { forceTheme, seed, family } = {}) {
     const asked = String(requested.theme || '').toLowerCase();
     const inFamily = family ? THEME_IDS.filter((t) => THEMES[t].family === family) : [];
     const allowed = inFamily.length ? inFamily : THEME_IDS;
-    if (THEMES[asked] && allowed.includes(asked) && !recent.includes(asked)) id = asked;
+    if (THEMES[asked] && allowed.includes(asked) && !recent.includes(asked) && (inFamily.length || !MODE_FAMILIES.includes(THEMES[asked].family))) id = asked;
     else {
       if (THEMES[asked] && !allowed.includes(asked)) notes.push(`"${asked}" is not in the ${family} family`);
       else if (THEMES[asked]) notes.push(`"${asked}" was used recently`);
-      const randomPool = inFamily.length ? allowed : allowed.filter((t) => THEMES[t].family !== 'exam');
+      const randomPool = inFamily.length ? allowed : allowed.filter((t) => THEMES[t].family !== 'exam' && !MODE_FAMILIES.includes(THEMES[t].family));
       const fresh = randomPool.filter((t) => !recent.includes(t));
       // A family keeps to its own looks even when all of them were used recently.
       const pool = fresh.length ? fresh : inFamily;
@@ -120,4 +126,4 @@ function resolveStyle(requested = {}, { forceTheme, seed, family } = {}) {
   return { theme, notes };
 }
 
-module.exports = { resolveStyle, recentThemes, themeMenu, THEME_IDS };
+module.exports = { resolveStyle, recentThemes, themeMenu, modeTheme, THEME_IDS };

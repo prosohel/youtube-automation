@@ -20,7 +20,7 @@ const { validateVisuals } = require('./graphics');
   const script = validateVisuals(JSON.parse(fs.readFileSync(file, 'utf8')), cfg);
   script.scenes = script.scenes.slice(0, limit);
   const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1];
-  const { theme } = resolveStyle(script.style || {}, { forceTheme: arg('theme'), seed: arg('seed') ? Number(arg('seed')) : undefined });
+  const { theme } = resolveStyle(script.style || {}, { forceTheme: arg('theme') || require('./style').modeTheme(cfg.scriptMode), seed: arg('seed') ? Number(arg('seed')) : undefined });
   log(`Design: ${theme.label} (${theme.id})`);
   const slug = `test-${theme.id}-${slugify(script.title)}`;
   const workDir = path.join(cfg.OUT_DIR, 'work', slug);

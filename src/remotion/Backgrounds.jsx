@@ -588,6 +588,13 @@ export const Overlays = ({ kicker, title, brandLabel, isShort }) => {
           </div>
         </div>
       ) : null}
+      {list.includes('watermark') && brandLabel ? (
+        // Drama: the channel name small in the top-left corner of every frame, readable on any picture.
+        <div style={{ position: 'absolute', top: isShort ? 70 : 30, left: isShort ? 44 : 40, display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none', fontFamily: bodyFont(), fontSize: isShort ? 28 : 22, color: '#ffffff', textShadow: '0 2px 6px rgba(0,0,0,0.75)', opacity: 0.9 }}>
+          <div style={{ width: isShort ? 10 : 8, height: isShort ? 10 : 8, borderRadius: 5, background: T.accents[0] }} />
+          {brandLabel}
+        </div>
+      ) : null}
       {list.includes('scanlines') && (
         <AbsoluteFill
           style={{

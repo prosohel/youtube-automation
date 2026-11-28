@@ -7,6 +7,7 @@ import { VoxVisual } from './Vox';
 import { LibraryVisual, LIBRARY_RENDERED } from './library';
 import { EXAM_FULL_CARD, EXAM_RENDERED, ExamVisual } from './exam';
 import { STORY_RENDERED, StoryVisual } from './Cast';
+import { DRAMA_RENDERED, DramaVisual } from './drama';
 import { ReelVisual } from './Reel';
 import CUSTOM from 'custom-scenes'; // this video's bespoke scenes (src/design.js), or {} (customEmpty.js)
 import { Guard } from './Guard';
@@ -295,6 +296,8 @@ export const SceneVisual = ({ visual, accent, isShort, voiceFrames, frames, narr
 /** The built-in visuals: exam cards, story scenes, library graphics, the theme families, then the basics. */
 const StockVisual = ({ visual, accent, isShort, voiceFrames, frames, narration, wordFrames }) => {
   const v = visual || {};
+  // Drama: full-frame shots that cut on the voice (src/remotion/drama).
+  if (DRAMA_RENDERED.includes(v.type)) return <DramaVisual visual={v} voiceFrames={voiceFrames} frames={frames} narration={narration} wordFrames={wordFrames} />;
   if (EXAM_RENDERED.includes(v.type)) {
     // Exam cards draw every theme themselves, like the library graphics.
     return (

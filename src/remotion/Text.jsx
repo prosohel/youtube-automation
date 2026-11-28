@@ -188,6 +188,44 @@ export const HeadlineCard = ({ text, accent, frames, isShort, kicker, seed = 0, 
 
 /* ---------- captions: one look per theme ---------- */
 
+/**
+ * Drama subtitles: the spoken phrase (up to 5 words, a new phrase at a full stop or comma) in a dark pill low on
+ * the frame, the word being said in the theme's yellow. No pop or bounce: the drawn shots carry the motion.
+ */
+const Subtitle = ({ narration, wordFrames, frames, isShort }) => {
+  const f = useCurrentFrame();
+  const T = theme();
+  const words = narration.split(/\s+/).filter(Boolean);
+  if (!words.length || f < 2) return null;
+  const starts = wordStarts(narration, frames, wordFrames);
+  let active = 0;
+  for (let i = 0; i < words.length; i++) if (f >= starts[i]) active = i;
+  // phrases: break after 5 words or after a word that ends a clause
+  const phrases = [];
+  let cur = [];
+  words.forEach((w, i) => {
+    cur.push(i);
+    if (cur.length >= 5 || /[।,!?:;]$/.test(w)) {
+      phrases.push(cur);
+      cur = [];
+    }
+  });
+  if (cur.length) phrases.push(cur);
+  const phrase = phrases.find((p) => p.includes(active)) || phrases[0];
+  const size = isShort ? 58 : 46;
+  return (
+    <div style={{ position: 'absolute', left: isShort ? 50 : 200, right: isShort ? 50 : 200, bottom: isShort ? 520 : 70, display: 'flex', justifyContent: 'center' }}>
+      <div style={{ background: T.captionBg, borderRadius: 14, padding: isShort ? '14px 26px' : '10px 22px', textAlign: 'center', boxShadow: '0 6px 20px rgba(0,0,0,0.35)' }}>
+        {phrase.map((gi) => (
+          <span key={gi} style={{ display: 'inline-block', margin: '0 0.12em', fontFamily: bodyFont(), fontSize: size, lineHeight: 1.35, color: gi === active ? T.highlight : T.captionText }}>
+            {words[gi]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 /** Karaoke captions: a few words at a time, the spoken word highlighted in the theme's caption style. */
 export const Captions = ({ narration, wordFrames, frames, accent, isShort, onFootage = false }) => {
   const f = useCurrentFrame();
@@ -195,6 +233,7 @@ export const Captions = ({ narration, wordFrames, frames, accent, isShort, onFoo
   const T = theme();
   const style = T.caption;
   if (style === 'none') return null; // story theme: the scene's own line is the text
+  if (style === 'subtitle') return <Subtitle narration={narration} frames={frames} wordFrames={wordFrames} accent={accent} isShort={isShort} />;
   if (style === 'reel') return <ReelCaptions narration={narration} frames={frames} wordFrames={wordFrames} accent={accent} isShort={isShort} onFootage={onFootage} />;
   const words = narration.split(/\s+/).filter(Boolean);
   if (!words.length) return null;

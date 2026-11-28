@@ -201,4 +201,71 @@ module.exports = [
   { name: 'story-shop', visual: { type: 'scene', character: 'man', skin: '2', outfit: 'red', pose: 'point', setting: 'shop', props: ['paper'], notes: ['বাকি ৫০০'], label: 'দোকানদার', other: { character: 'boy', skin: '3', outfit: 'green', pose: 'sad', label: 'ক্রেতা' }, line: 'বাকির খাতা ভরে উঠল', keyword: 'বাকির' } },
   { name: 'story-field', visual: { type: 'scene', character: 'man', skin: '3', outfit: 'yellow', pose: 'think', setting: 'field', props: ['basket'], label: 'কৃষক', line: 'এবার ফলন হলো না', keyword: 'ফলন' } },
   { name: 'story-family', visual: { type: 'scene', character: 'elder', skin: '2', outfit: 'green', pose: 'think', setting: 'home', props: ['cup'], label: 'দাদু', speaker: 'main', other: { character: 'hijab', skin: '1', outfit: 'purple', pose: 'happy', label: 'মা' }, line: 'আগে ভাবো, তারপর কথা দাও', keyword: 'ভাবো' } },
+  // Drama shots (src/dramaVisuals.js), drama-bd theme: one shot per sample, the video's cast passed alongside.
+  ...(() => {
+    const cast = [
+      { id: 'sumaiya', kind: 'girl', name: 'সুমাইয়া', skin: '2', color: 'pink' },
+      { id: 'ma', kind: 'mother', name: 'মা', skin: '2', color: 'green' },
+      { id: 'lamiya', kind: 'woman', name: 'লামিয়া', skin: '1', color: 'purple' },
+      { id: 'baba', kind: 'father', name: 'বাবা', skin: '3', color: 'white' },
+      { id: 'rafi', kind: 'boy', name: 'রাফি', skin: '2', color: 'blue' },
+      { id: 'dadi', kind: 'grandma', name: 'দাদি', skin: '2', color: 'white' },
+      { id: 'dadu', kind: 'grandpa', name: 'দাদু', skin: '3', color: 'white' },
+      { id: 'mitu', kind: 'hijabi', name: 'মিতু আপা', skin: '1', color: 'teal' },
+      { id: 'sir', kind: 'man', name: 'স্যার', skin: '2', color: 'orange' },
+    ];
+    const narration = 'রোজ রাত এগারোটা পর্যন্ত একসাথে পড়ব দোস্ত';
+    const d = (name, shot) => ({ name, cast, narration, visual: { type: 'drama', shots: [shot] } });
+    return [
+      d('drama-cry', { kind: 'person', who: 'sumaiya', mood: 'cry', pose: 'face', place: 'bedroom', frame: 'close', night: true }),
+      d('drama-mother', { kind: 'person', who: 'ma', mood: 'angry', pose: 'point', place: 'home', frame: 'mid', say: 'এগারোটা বাজে মা, এখন ঘুমা!' }),
+      d('drama-two', { kind: 'two', who: 'ma', with: 'sumaiya', mood: 'sad', withMood: 'cry', pose: 'chest', withPose: 'face', place: 'home', say: 'কাঁদিস না মা', sayBy: 'who', tag: true }),
+      d('drama-father', { kind: 'person', who: 'baba', mood: 'think', pose: 'arms', place: 'home', frame: 'full', tag: true }),
+      d('drama-boy', { kind: 'person', who: 'rafi', mood: 'happy', pose: 'phone', place: 'street', frame: 'mid' }),
+      d('drama-elders', { kind: 'two', who: 'dadu', with: 'dadi', mood: 'happy', withMood: 'neutral', pose: 'wave', withPose: 'stand', place: 'village' }),
+      d('drama-hijabi', { kind: 'person', who: 'mitu', mood: 'shocked', pose: 'hold', hold: 'paper', place: 'classroom', frame: 'mid' }),
+      d('drama-sir', { kind: 'two', who: 'sir', with: 'lamiya', mood: 'neutral', withMood: 'happy', pose: 'point', withPose: 'hold', place: 'coaching' }),
+      d('drama-study', { kind: 'person', who: 'lamiya', mood: 'sleep', pose: 'hold', hold: 'book', place: 'study', frame: 'mid', night: true }),
+      d('drama-chat', { kind: 'chat', who: 'lamiya', name: 'লামিয়া', messages: [{ me: false, text: 'দোস্ত কাল রেজাল্ট... ভয় লাগতেছে' }, { me: true, text: 'আরে টেনশন নিস না, দুইজনই টিকবো' }], typing: 'দোস্ত আমি টিকিনি' }),
+      d('drama-results', { kind: 'results', header: 'মেডিকেল ভর্তি পরীক্ষা ২০২৫-২৬', sub: 'ফলাফল · মেধাতালিকা', rows: [{ name: 'নুসরাত জাহান', ok: true }, { name: 'তাসনিম রহমান', ok: true }, { name: 'লামিয়া আক্তার', ok: true }, { name: 'ফারহান হোসেন', ok: true }], mark: 2, verdict: 'তালিকায় নাম নেই', pass: false }),
+      d('drama-calendar', { kind: 'calendar', month: 'অক্টোবর ২০২৫', marks: [4, 5, 6, 7, 8, 9], stamp: 'মুভি' }),
+      d('drama-score', { kind: 'score', title: 'মডেল টেস্ট ০৮', score: '৬২', total: '১০০', from: '৮০' }),
+      d('drama-notebook', { kind: 'notebook', title: 'নিজের হিসাবের খাতা', items: ['জীব: কোষ বিভাজন', 'রসায়ন: জৈব যৌগ', 'পদার্থ: তরঙ্গ'], ticks: 2 }),
+      d('drama-clock', { kind: 'clock', time: '23:00', label: 'পরীক্ষার আগের রাত' }),
+      d('drama-split', { kind: 'split', who: 'lamiya', with: 'sumaiya', mood: 'think', withMood: 'sleep', pose: 'hold', label: 'লামিয়া · রাত ৩টা', withLabel: 'সুমাইয়া · ঘুমে', night: true }),
+      d('drama-call', { kind: 'call', who: 'lamiya', mood: 'happy', night: true }),
+      d('drama-incoming', { kind: 'incoming', name: 'রিয়া (কোচিং)', status: 'কল করছে...' }),
+      d('drama-text', { kind: 'text', text: 'যতদিন না রেজাল্টের রাত এলো।' }),
+      // more poses, moods and outfits: a second cast, dressed explicitly
+      ...(() => {
+        const cast2 = [
+          { id: 'baba', kind: 'father', name: 'বাবা', skin: '2', color: 'white' },
+          { id: 'rafi', kind: 'boy', name: 'রাফি', skin: '2', color: 'red', outfit: 'tshirt' },
+          { id: 'ma', kind: 'mother', name: 'মা', skin: '2', color: 'maroon' },
+          { id: 'nadia', kind: 'girl', name: 'নাদিয়া', skin: '1', color: 'blue', outfit: 'school' },
+          { id: 'boss', kind: 'man', name: 'বস', skin: '1', color: 'red', outfit: 'suit' },
+          { id: 'chacha', kind: 'grandpa', name: 'চাচা', skin: '3', color: 'green', outfit: 'lungi' },
+          { id: 'apa', kind: 'hijabi', name: 'আপা', skin: '2', color: 'black', outfit: 'burqa' },
+          { id: 'dadi', kind: 'grandma', name: 'দাদি', skin: '2', color: 'white' },
+          { id: 'tumpa', kind: 'woman', name: 'টুম্পা', skin: '3', color: 'yellow' },
+          { id: 'sabbir', kind: 'boy', name: 'সাব্বির', skin: '3', color: 'blue', outfit: 'school' },
+        ];
+        const e = (name, shot) => ({ name, cast: cast2, narration, visual: { type: 'drama', shots: [shot] } });
+        return [
+          e('drama-sit', { kind: 'person', who: 'baba', mood: 'tired', pose: 'sit', place: 'home', frame: 'full' }),
+          e('drama-walk', { kind: 'person', who: 'rafi', mood: 'happy', pose: 'walk', place: 'street', frame: 'full' }),
+          e('drama-hug', { kind: 'two', who: 'ma', with: 'nadia', mood: 'happy', withMood: 'cry', pose: 'hug', withPose: 'hug', place: 'home' }),
+          e('drama-head', { kind: 'person', who: 'nadia', mood: 'worried', pose: 'head', place: 'classroom', frame: 'mid' }),
+          e('drama-cover', { kind: 'person', who: 'tumpa', mood: 'cry', pose: 'cover', place: 'bedroom', frame: 'mid' }),
+          e('drama-pray', { kind: 'person', who: 'dadi', mood: 'sad', pose: 'pray', place: 'home', frame: 'mid' }),
+          e('drama-boss', { kind: 'person', who: 'boss', mood: 'proud', pose: 'thumbs', place: 'office', frame: 'mid' }),
+          e('drama-hips', { kind: 'person', who: 'ma', mood: 'angry', pose: 'hips', place: 'kitchen', frame: 'full' }),
+          e('drama-lungi', { kind: 'person', who: 'chacha', mood: 'laugh', pose: 'clap', place: 'village', frame: 'full' }),
+          e('drama-burqa', { kind: 'person', who: 'apa', mood: 'scared', pose: 'chest', place: 'street', frame: 'mid' }),
+          e('drama-shrug', { kind: 'person', who: 'sabbir', mood: 'shy', pose: 'shrug', place: 'classroom', frame: 'mid' }),
+          e('drama-love', { kind: 'person', who: 'tumpa', mood: 'love', pose: 'phone', place: 'bedroom', frame: 'close' }),
+        ];
+      })(),
+    ];
+  })(),
 ];
