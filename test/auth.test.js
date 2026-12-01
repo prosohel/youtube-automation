@@ -64,6 +64,22 @@ test('the login page is open and asks for a password', async (t) => {
   assert.equal(res.headers.get('x-frame-options'), 'DENY');
 });
 
+test('the login page shows the app icon, in the tab and on the page', async (t) => {
+  const { call } = await boot(t);
+  const html = await (await call('/login')).text();
+  assert.match(html, /<link rel="icon" href="\/favicon\.ico"/);
+  assert.match(html, /<img [^>]*src="\/icon-192\.png"/);
+});
+
+test('without policy addresses the login page has no policy links, and only web addresses become links', async (t) => {
+  const none = await boot(t);
+  assert.doesNotMatch(await (await none.call('/login')).text(), /Terms of Service|Privacy Policy/);
+  const odd = await boot(t, { termsUrl: 'javascript:alert(1)', privacyUrl: 'https://example.com/p?a=1&b="2"' });
+  const html = await (await odd.call('/login')).text();
+  assert.doesNotMatch(html, /javascript:|Terms of Service/);
+  assert.match(html, /href="https:\/\/example\.com\/p\?a=1&amp;b=&quot;2&quot;"/);
+});
+
 test('a wrong password gives 401 and no cookie', async (t) => {
   const { login } = await boot(t);
   const res = await login('nope-nope-nope');

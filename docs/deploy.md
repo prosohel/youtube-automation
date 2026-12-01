@@ -33,6 +33,7 @@ Set at least:
 | `DOMAIN` | `studio.example.com` |
 | `PUBLIC_URL` | `https://studio.example.com` |
 | `DASHBOARD_PASSWORD` | 12+ characters |
+| `TERMS_URL`, `PRIVACY_URL` | your policy pages, linked on the login page (TikTok app review asks for them there) |
 | `TRUST_PROXY` | `1` |
 | `STORAGE` | `r2` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | from Cloudflare → R2 → Manage R2 API tokens (Object Read & Write, this bucket) |

@@ -18,6 +18,8 @@ const metaAuth = require('./metaAuth');
 const { createAuth, MIN_LENGTH } = require('./auth');
 
 const WEB_DIST = path.join(cfg.ROOT, 'web', 'dist');
+const WEB_PUBLIC = path.join(cfg.ROOT, 'web', 'public'); // copied into dist by the build
+const ICONS = ['favicon.ico', 'icon-192.png', 'icon-1024.png', 'apple-touch-icon.png'];
 const FOOTAGE_DIR = path.join(cfg.ROOT, 'footage');
 const PUBLIC_URL = process.env.PUBLIC_URL || 'http://localhost:7000';
 
@@ -47,12 +49,15 @@ async function loadStorageConfig(redis) {
   cfg.applySettings(Object.fromEntries(Object.entries(all).filter(([k]) => k === 'storage' || k.startsWith('r2.'))));
 }
 
-function createApp({ redis, queues, password = '', secureCookies = false }) {
+function createApp({ redis, queues, password = '', secureCookies = false, termsUrl = '', privacyUrl = '' }) {
   const app = express();
   // Behind a reverse proxy (Caddy, nginx, Cloudflare) the visitor's address is in X-Forwarded-For: TRUST_PROXY=1 reads it.
   if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
-  // With DASHBOARD_PASSWORD set, nothing but the login page is reachable without signing in (the OAuth returns included).
-  const auth = createAuth({ password, secureCookies });
+  // The tab and login-page icons, before the gate: a visitor without a session sees them too.
+  const iconDir = fs.existsSync(path.join(WEB_DIST, ICONS[0])) ? WEB_DIST : WEB_PUBLIC;
+  for (const name of ICONS) app.get(`/${name}`, (req, res) => res.sendFile(name, { root: iconDir }));
+  // With DASHBOARD_PASSWORD set, only the login page and those icons are reachable without signing in (the OAuth returns need a session too).
+  const auth = createAuth({ password, secureCookies, termsUrl, privacyUrl });
   if (auth) {
     auth.routes(app);
     app.use(auth.gate);
@@ -538,7 +543,14 @@ if (require.main === module) {
       const password = (process.env.DASHBOARD_PASSWORD || '').trim();
       const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(PUBLIC_URL);
       if (!password && !local) throw new Error(`PUBLIC_URL is ${PUBLIC_URL}, so DASHBOARD_PASSWORD (at least ${MIN_LENGTH} characters) must be set`);
-      createApp({ redis, queues, password, secureCookies: /^https:/i.test(PUBLIC_URL) }).listen(port, host, () => console.log(`Dashboard on ${PUBLIC_URL} (${host}:${port})`));
+      createApp({
+        redis,
+        queues,
+        password,
+        secureCookies: /^https:/i.test(PUBLIC_URL),
+        termsUrl: process.env.TERMS_URL,
+        privacyUrl: process.env.PRIVACY_URL,
+      }).listen(port, host, () => console.log(`Dashboard on ${PUBLIC_URL} (${host}:${port})`));
     })
     .catch((e) => {
       console.error('Could not start:', e.message);

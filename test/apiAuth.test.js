@@ -30,6 +30,25 @@ test('with DASHBOARD_PASSWORD set, every API route and both OAuth returns need a
   assert.equal((await fetch(base + '/login')).status, 200);
 });
 
+test('the app icons load without a session; the rest of the dashboard files do not', async (t) => {
+  const base = await boot(t, { password: 'a-long-password-1' });
+  for (const [path, size] of [['/favicon.ico'], ['/apple-touch-icon.png', 180], ['/icon-192.png', 192], ['/icon-1024.png', 1024]]) {
+    const res = await fetch(base + path, { redirect: 'manual' });
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type'), /^image\//, path);
+    const body = Buffer.from(await res.arrayBuffer());
+    if (size) assert.deepEqual([body.readUInt32BE(16), body.readUInt32BE(20)], [size, size], `${path} is ${size}px square`);
+  }
+  assert.equal((await fetch(base + '/index.html', { redirect: 'manual' })).status, 302);
+});
+
+test('the login page links the policy pages the app is given', async (t) => {
+  const base = await boot(t, { password: 'a-long-password-1', termsUrl: 'https://example.com/terms', privacyUrl: 'https://example.com/privacy' });
+  const html = await (await fetch(base + '/login')).text();
+  assert.match(html, /<a href="https:\/\/example\.com\/terms"[^>]*>Terms of Service<\/a>/);
+  assert.match(html, /<a href="https:\/\/example\.com\/privacy"[^>]*>Privacy Policy<\/a>/);
+});
+
 test('after signing in the API works and health says a password is set', async (t) => {
   const base = await boot(t, { password: 'a-long-password-1' });
   const res = await fetch(base + '/login', {

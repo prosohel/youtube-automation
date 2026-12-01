@@ -1,7 +1,7 @@
 // One shared dashboard password (DASHBOARD_PASSWORD) with a signed session cookie. No password set: no login,
 // as before (the dashboard then listens on this PC only). The OAuth return pages are NOT open: Google and
 // TikTok send the browser back with its cookie (SameSite=Lax allows that), so a visitor without a session can
-// reach nothing but the login page.
+// reach nothing but the login page (api.js also serves the app icons, which that page shows).
 
 const crypto = require('crypto');
 
@@ -30,16 +30,31 @@ function readCookie(header, name) {
   return '';
 }
 
-function loginPage({ next, error }) {
+/** Links to the operator's policy pages (TERMS_URL, PRIVACY_URL); only web addresses are linked. */
+function policyLinks({ termsUrl, privacyUrl }) {
+  const links = [
+    [termsUrl, 'Terms of Service'],
+    [privacyUrl, 'Privacy Policy'],
+  ]
+    .filter(([url]) => /^https?:\/\//i.test(url || ''))
+    .map(([url, label]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`);
+  return links.length ? `<nav>${links.join('')}</nav>` : '';
+}
+
+function loginPage({ next, error, policies = '' }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · Automation Studio</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--ink:#16191f;--muted:#5d6572;--line:#d5d9e0;--accent:#3b5bdb;--bad:#c92a2a}
 @media (prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b1f27;--ink:#e8eaee;--muted:#9aa3b0;--line:#2e3440;--accent:#7c93ff;--bad:#ff8787}}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 form{width:min(360px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 24px;display:grid;gap:14px}
-h1{margin:0;font-size:20px}p{margin:0;color:var(--muted);font-size:14px}
+h1{margin:0;font-size:20px;display:flex;align-items:center;gap:12px}h1 img{border-radius:10px}p{margin:0;color:var(--muted);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:16px;font-size:13px}nav a{color:var(--accent)}
 label{font-size:14px;font-weight:600;display:grid;gap:6px}
 input[type=password]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
 input[type=password]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -48,12 +63,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .err{color:var(--bad);font-size:14px}
 </style></head><body>
 <form method="post" action="/login">
-<h1>Automation Studio</h1>
+<h1><img src="/icon-192.png" width="44" height="44" alt="">Automation Studio</h1>
 <p>Enter the dashboard password.</p>
 <input type="hidden" name="next" value="${esc(next)}">
 <label>Password<input type="password" name="password" autocomplete="current-password" autofocus required></label>
 ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ''}
 <button type="submit">Sign in</button>
+${policies}
 </form></body></html>`;
 }
 
@@ -62,8 +78,10 @@ ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ''}
  *  - routes: GET/POST /login and POST /logout (register before the gate);
  *  - gate: lets signed-in requests through; /api gets 401, a page gets sent to /login (and back afterwards).
  */
-function createAuth({ password, secureCookies = false, now = Date.now }) {
+function createAuth({ password, secureCookies = false, now = Date.now, termsUrl = '', privacyUrl = '' }) {
   const pw = String(password || '');
+  const policies = policyLinks({ termsUrl, privacyUrl });
+  const page = (opts) => loginPage({ ...opts, policies });
   if (!pw) return null;
   if (pw.length < MIN_LENGTH) throw new Error(`DASHBOARD_PASSWORD must be at least ${MIN_LENGTH} characters`);
 
@@ -109,13 +127,13 @@ function createAuth({ password, secureCookies = false, now = Date.now }) {
     app.get('/login', (req, res) => {
       noCache(res);
       if (signedIn(req)) return res.redirect(safeNext(req.query.next));
-      res.type('html').send(loginPage({ next: safeNext(req.query.next) }));
+      res.type('html').send(page({ next: safeNext(req.query.next) }));
     });
 
     app.post('/login', express.urlencoded({ extended: false, limit: '4kb' }), async (req, res) => {
       noCache(res);
       const next = safeNext(req.body && req.body.next);
-      if (locked(req.ip)) return res.status(429).type('html').send(loginPage({ next, error: 'Too many wrong passwords. Try again in 15 minutes.' }));
+      if (locked(req.ip)) return res.status(429).type('html').send(page({ next, error: 'Too many wrong passwords. Try again in 15 minutes.' }));
       const given = String((req.body && req.body.password) || '');
       if (crypto.timingSafeEqual(sha256(given), sha256(pw))) {
         fails.delete(req.ip);
@@ -124,7 +142,7 @@ function createAuth({ password, secureCookies = false, now = Date.now }) {
       }
       failed(req.ip);
       await new Promise((r) => setTimeout(r, 400)); // slows guessing
-      res.status(401).type('html').send(loginPage({ next, error: 'Wrong password.' }));
+      res.status(401).type('html').send(page({ next, error: 'Wrong password.' }));
     });
 
     app.post('/logout', (req, res) => {

@@ -43,6 +43,9 @@ services:
       PORT: 7000
       # One shared password for the dashboard (8+ characters). Required when PUBLIC_URL is not localhost.
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      # Your Terms of Service and Privacy Policy pages, linked on the login page (TikTok and Meta app review ask for it).
+      TERMS_URL: ${TERMS_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
       HOST: 0.0.0.0 # inside the container only; the port mapping above keeps it on 127.0.0.1
       IMPORT_DIR: /app/import

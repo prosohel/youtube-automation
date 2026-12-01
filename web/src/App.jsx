@@ -58,9 +58,7 @@ function Shell() {
     <div className="app">
       <nav className="sidebar" aria-label="Main navigation">
         <div className="brand">
-          <div className="brand-mark">
-            <Icon d={ICONS.play} size={16} fill />
-          </div>
+          <img className="brand-mark" src="/icon-192.png" width="36" height="36" alt="" />
           <div>
             <div className="brand-name">Automation Studio</div>
             <div className="brand-sub">Video automation</div>
@@ -123,9 +121,7 @@ function Shell() {
         <header className="topbar">
           <div className="topbar-row">
             <div className="topbar-brand">
-              <div className="brand-mark">
-                <Icon d={ICONS.play} size={15} fill />
-              </div>
+              <img className="brand-mark" src="/icon-192.png" width="36" height="36" alt="" />
               <span>Automation Studio</span>
             </div>
             <span className={`live-pill ${worker.cls}`} title={`Docker worker: ${worker.long}`}>
