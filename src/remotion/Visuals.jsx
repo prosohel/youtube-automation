@@ -8,6 +8,7 @@ import { LibraryVisual, LIBRARY_RENDERED } from './library';
 import { EXAM_FULL_CARD, EXAM_RENDERED, ExamVisual } from './exam';
 import { STORY_RENDERED, StoryVisual } from './Cast';
 import { DRAMA_RENDERED, DramaVisual } from './drama';
+import { PHONE_RENDERED, PhoneVisual } from './phone';
 import { ReelVisual } from './Reel';
 import CUSTOM from 'custom-scenes'; // this video's bespoke scenes (src/design.js), or {} (customEmpty.js)
 import { Guard } from './Guard';
@@ -298,6 +299,8 @@ const StockVisual = ({ visual, accent, isShort, voiceFrames, frames, narration, 
   const v = visual || {};
   // Drama: full-frame shots that cut on the voice (src/remotion/drama).
   if (DRAMA_RENDERED.includes(v.type)) return <DramaVisual visual={v} voiceFrames={voiceFrames} frames={frames} narration={narration} wordFrames={wordFrames} />;
+  // Phone tutorial: a redrawn app screen in a phone, and the tap on it (src/remotion/phone). Every theme.
+  if (PHONE_RENDERED.includes(v.type)) return <PhoneVisual visual={v} voiceFrames={voiceFrames} frames={frames} start={START} />;
   if (EXAM_RENDERED.includes(v.type)) {
     // Exam cards draw every theme themselves, like the library graphics.
     return (

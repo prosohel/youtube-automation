@@ -24,11 +24,13 @@ import { ReelIntro } from './Reel';
 import { CameraMotionBlur } from '@remotion/motion-blur';
 import { Bell } from 'lucide-react';
 import { OVERLAP, buildTimeline } from './timeline';
+import { transitionSound, cameraSound, MOVEMENT_SOUNDS } from './sfxMap.js';
 import { accentFor, bodyFont, cardStyle, energy, headFont, isDrama, isReel, isVox, pop, setTheme, theme } from './shared';
 import { MarkerUnderline, Tape, draw } from './Vox';
 import { SceneVisual, VISUAL_START } from './Visuals';
 import { STORY_RENDERED } from './Cast';
 import { DRAMA_RENDERED } from './drama';
+import { PHONE_RENDERED } from './phone';
 import { EXAM_FULL_CARD } from './exam';
 import { COUNT_FRAMES, ITEM_STAGGER } from './library/timing';
 import { MotionBg, Overlays, Particles } from './Backgrounds';
@@ -105,8 +107,10 @@ const Scene = ({ scene, index, total, isShort, kicker }) => {
   // Reel: every held shot keeps moving with a micro push, never a shake.
   // Drama shots frame and push their own camera: the scene itself holds still.
   const drama = isDrama();
-  const cam = vox ? null : drama ? 'still' : reel ? 'push' : scene.camera;
-  const e = vox || drama ? 0 : cam === 'punch' ? Math.max(1, energy()) : energy();
+  // A phone tutorial step leans in on its own target (src/remotion/phone): the scene holds still around it.
+  const phone = PHONE_RENDERED.includes(scene.visual?.type) && !scene.bg;
+  const cam = vox ? null : drama || phone ? 'still' : reel ? 'push' : scene.camera;
+  const e = vox || drama || phone ? 0 : cam === 'punch' ? Math.max(1, energy()) : energy();
   const punch = Math.min(1, pop(f, fps, OVERLAP, 12));
   const shakeT = f - OVERLAP;
   const shake = shakeT >= 0 && shakeT < 12 ? (1 - shakeT / 12) * 9 * e : 0;
@@ -155,7 +159,7 @@ const Scene = ({ scene, index, total, isShort, kicker }) => {
           <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(5,8,20,0.55) 0%, rgba(5,8,20,0.12) 38%, rgba(5,8,20,0.7) 100%)' }} />
         ) : null}
         <Particles count={isShort ? 14 : 18} seed={index + 7} />
-        <BlurWhileMoving moving={(f >= VISUAL_START - 1 && f <= VISUAL_START + 40) || f >= scene.frames - 13}>
+        <BlurWhileMoving moving={!phone && ((f >= VISUAL_START - 1 && f <= VISUAL_START + 40) || f >= scene.frames - 13)}>
           <AbsoluteFill>
             {scene.bg ? null : (
               <SceneVisual
@@ -171,14 +175,15 @@ const Scene = ({ scene, index, total, isShort, kicker }) => {
               />
             )}
             {/* A question, solution or reveal card is the content itself: no headline over it. */}
-            {scene.headline && scene.frames > 60 && !EXAM_FULL_CARD.includes(scene.visual?.type) && !STORY_RENDERED.includes(scene.visual?.type) && !DRAMA_RENDERED.includes(scene.visual?.type) ? (
+            {scene.headline && scene.frames > 60 && !EXAM_FULL_CARD.includes(scene.visual?.type) && !STORY_RENDERED.includes(scene.visual?.type) && !DRAMA_RENDERED.includes(scene.visual?.type) && !phone ? (
               <HeadlineCard text={scene.headline} accent={accent} frames={scene.frames} isShort={isShort} kicker={kicker} seed={index} onFootage={Boolean(scene.bg) && !vox} />
             ) : null}
           </AbsoluteFill>
         </BlurWhileMoving>
-        {scene.emoji && !reel && !drama ? <EmojiPop name={scene.emoji} frames={dur} delay={VISUAL_START + 10} isShort={isShort} /> : null}
+        {scene.emoji && !reel && !drama && !phone ? <EmojiPop name={scene.emoji} frames={dur} delay={VISUAL_START + 10} isShort={isShort} /> : null}
       </AbsoluteFill>
-      <SceneBadge index={index} total={total} accent={accent} frames={scene.frames} isShort={isShort} />
+      {/* a tutorial step shows its own step number instead */}
+      {phone ? null : <SceneBadge index={index} total={total} accent={accent} frames={scene.frames} isShort={isShort} />}
       {/* Timed to the voice only, so the captions never stretch over a question's silent countdown. */}
       <Captions narration={scene.narration} frames={voiceFrames} wordFrames={scene.wordFrames} accent={accent} isShort={isShort} onFootage={Boolean(scene.bg)} />
     </AbsoluteFill>
@@ -439,9 +444,14 @@ const timing = linearTiming({ durationInFrames: OVERLAP, easing: Easing.inOut(Ea
 const cutTiming = linearTiming({ durationInFrames: OVERLAP, easing: () => 1 });
 /** The reel and drama families only ever cut, whatever the direction (or the critic) picked. */
 const cutOr = (name) => (isReel() || isDrama() ? 'cut' : name);
+/** One phone tutorial step to the next: a cut, so the phone stays where it is and only its screen changes. */
+const isPhone = (s) => Boolean(s && !s.bg && PHONE_RENDERED.includes(s.visual?.type));
+const stepOr = (scenes, i, name) => (i > 0 && isPhone(scenes[i]) && isPhone(scenes[i - 1]) ? 'cut' : cutOr(name));
 const timingFor = (name) => (name === 'cut' ? cutTiming : timing);
+/** The transition scene i really plays with (Claude's pick or the theme's rotation, then the cut-only families), so its sound matches it. */
+const transitionOf = (scenes, i, trans) => stepOr(scenes, i, scenes[i].transition || trans[i % trans.length]);
 
-const SFX_VOLUME = { whoosh: 0.35, whip: 0.35, ding: 0.3, 'mouse-click': 0.45, switch: 0.4, pop: 0.4, tick: 0.35, riser: 0.28, impact: 0.45, chime: 0.3, swish: 0.3, type: 0.35 };
+const SFX_VOLUME = { whoosh: 0.35, whip: 0.35, ding: 0.3, 'mouse-click': 0.45, switch: 0.4, pop: 0.4, tick: 0.35, riser: 0.28, impact: 0.45, chime: 0.3, swish: 0.3, swell: 0.3, type: 0.35 };
 const RISER_FRAMES = 30; // src/sfx.js riser is one second long: it starts this long before the graphic lands
 
 /** Frames at which one of Claude's cues plays. Footage scenes hide the graphic, so its cues are dropped there. */
@@ -476,20 +486,27 @@ const cueFrames = (scene, start, at) => {
 /** Nearest half-beat of the music grid (sound effects sit on the grid like the kit's hits); no grid: unchanged. */
 const onGrid = (grid) => (at) => (grid ? Math.round(Math.round(at / grid.half) * grid.half) : Math.round(at));
 
-const SceneSfx = ({ scene, start, index, grid }) => {
+const SceneSfx = ({ scene, start, index, grid, transition, phoneStep }) => {
   const q = onGrid(grid);
+  const ts = transitionSound(transition, { phoneStep });
+  // The sound of the scene change itself, matched to the transition drawn; plus a thud when the camera punches in.
+  const change = [<Sfx key="tr" name={ts.sound} at={q(start)} volume={ts.volume} />];
+  const cs = !isVox() && !isReel() && !isDrama() ? cameraSound(scene.camera) : null;
+  if (cs) change.push(<Sfx key="cam" name={cs.sound} at={q(start + OVERLAP)} volume={cs.volume} />);
   if (Array.isArray(scene.sfx)) {
-    // Claude's cues for this scene ([] = a deliberately quiet scene).
+    // Claude's cues for this scene ([] = no extra sounds; the scene change still has its own). A movement sound
+    // on "enter" is dropped: the transition sound already is one.
     return (
       <>
-        {scene.sfx.flatMap((c, n) =>
-          cueFrames(scene, start, c.at).map((at, k) => <Sfx key={`${n}-${k}`} name={c.sound} at={q(at)} volume={SFX_VOLUME[c.sound] ?? 0.35} />)
-        )}
+        {change}
+        {scene.sfx
+          .filter((c) => !(c.at === 'enter' && MOVEMENT_SOUNDS.includes(c.sound)))
+          .flatMap((c, n) => cueFrames(scene, start, c.at).map((at, k) => <Sfx key={`${n}-${k}`} name={c.sound} at={q(at)} volume={SFX_VOLUME[c.sound] ?? 0.35} />))}
       </>
     );
   }
   const v = scene.visual || {};
-  const out = [<Sfx key="w" name={index % 2 ? 'whip' : 'whoosh'} at={q(start)} volume={0.35} />];
+  const out = [...change];
   if (!scene.bg && v.type === 'list') {
     (v.items || []).slice(0, 4).forEach((_, i) => out.push(<Sfx key={`c${i}`} name="pop" at={q(start + VISUAL_START + i * 7)} volume={0.4} />));
   }
@@ -522,7 +539,7 @@ export const Main = (props) => {
         </TransitionSeries.Sequence>
         {scenes.map((s, i) => (
           <React.Fragment key={i}>
-            <TransitionSeries.Transition presentation={makePresentation(cutOr(s.transition || trans[i % trans.length]), width, height)} timing={timingFor(cutOr(s.transition || trans[i % trans.length]))} />
+            <TransitionSeries.Transition presentation={makePresentation(transitionOf(scenes, i, trans), width, height)} timing={timingFor(transitionOf(scenes, i, trans))} />
             <TransitionSeries.Sequence durationInFrames={s.frames + OVERLAP}>
               <Scene scene={s} index={i} total={scenes.length} isShort={isShort} kicker={kicker} />
             </TransitionSeries.Sequence>
@@ -578,9 +595,9 @@ export const Main = (props) => {
         <>
           <Sfx name="whoosh" at={4} volume={0.35} />
           {scenes.map((s, i) => (
-            <SceneSfx key={`s${i}`} scene={s} start={t.items[i].start} index={i} grid={beat} />
+            <SceneSfx key={`s${i}`} scene={s} start={t.items[i].start} index={i} grid={beat} transition={transitionOf(scenes, i, trans)} phoneStep={i > 0 && isPhone(s) && isPhone(scenes[i - 1])} />
           ))}
-          <Sfx name="whoosh" at={t.outroStart} volume={0.35} />
+          <Sfx name={transitionSound(cutOr(trans[scenes.length % trans.length])).sound} at={t.outroStart} volume={transitionSound(cutOr(trans[scenes.length % trans.length])).volume} />
           <Sfx name="ding" at={t.outroStart + OVERLAP + 4} volume={0.35} />
         </>
       ) : null}

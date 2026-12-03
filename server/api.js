@@ -12,6 +12,7 @@ const { slotStats, MIN_SAMPLES } = require('./slotInsights');
 const { computeOverview, workerState, slim } = require('./overview');
 const { pendingRecord } = require('./publishFlow');
 const redo = require('./redo');
+const screens = require('./screens');
 const youtubeAuth = require('./youtubeAuth');
 const tiktokAuth = require('./tiktokAuth');
 const metaAuth = require('./metaAuth');
@@ -162,9 +163,44 @@ function createApp({ redis, queues, password = '', secureCookies = false, termsU
 
   app.get('/api/videos/:id', async (req, res) => res.json(await getVideoOr404(req.params.id)));
 
+  // One screenshot of a phone tutorial, before the video exists (src/tutorial.js). The dashboard sends each as a
+  // shrunk JPEG data URL; the id goes in POST /api/videos "screens", in the order of the steps.
+  app.post('/api/screens', async (req, res) => {
+    try {
+      res.status(201).json({ id: screens.stageScreen(cfg.OUT_DIR, req.body && req.body.data) });
+    } catch (e) {
+      throw e.status === 400 ? bad(e.message) : e;
+    }
+  });
+
+  // Is a phone (the emulator) connected, so a tutorial can be recorded on it? Always false on a server.
+  app.get('/api/emulator', async (req, res) => {
+    const serial = await require('../src/emulator').availablePhone();
+    res.json({ available: Boolean(serial), serial, starts: Object.keys(require('../src/emulator').APPS) });
+  });
+
   app.post('/api/videos', async (req, res) => {
-    const { brandId, topic, category, platforms, prompt, overrides } = req.body || {};
+    const { brandId, topic, category, platforms, prompt, overrides, screens: screenIds, emulator } = req.body || {};
     if (platforms !== undefined && !Array.isArray(platforms)) throw bad('platforms must be a list');
+    const tutorial = screenIds !== undefined && screenIds !== null && !(Array.isArray(screenIds) && !screenIds.length);
+    if (tutorial) {
+      if (!String(topic || '').trim()) throw bad('A phone tutorial needs a topic: what the screenshots show how to do');
+      try {
+        screens.checkScreenIds(cfg.OUT_DIR, screenIds);
+      } catch (e) {
+        throw bad(e.message);
+      }
+    }
+    // Recorded on the emulator: the goal is the topic; the worker records, then writes the tutorial from the screens.
+    let record = null;
+    if (emulator !== undefined && emulator !== null) {
+      if (tutorial) throw bad('Upload screenshots or record on the emulator, not both');
+      const goal = String((emulator && emulator.goal) || topic || '').trim().slice(0, 200);
+      const start = String((emulator && emulator.start) || 'settings');
+      if (!goal) throw bad('Say what to do on the phone');
+      if (!Object.keys(require('../src/emulator').APPS).includes(start)) throw bad('start must be one of ' + Object.keys(require('../src/emulator').APPS).join(', '));
+      record = { goal, start };
+    }
     let own;
     try {
       own = settings.videoOverrides(overrides);
@@ -172,9 +208,12 @@ function createApp({ redis, queues, password = '', secureCookies = false, termsU
       throw bad(e.message);
     }
     const brand = await activeBrandOr4xx(brandId);
-    const v = await store.createVideo(redis, {
-      brandId: brand.id, topic: String(topic || '').trim(), category: String(category || ''), platforms, prompt: settings.videoPrompt(prompt), overrides: own,
+    let v = await store.createVideo(redis, {
+      brandId: brand.id, topic: record ? record.goal : String(topic || '').trim(), category: String(category || ''), platforms, prompt: settings.videoPrompt(prompt), overrides: own,
     });
+    if (record) v = await store.updateVideo(redis, v.id, { emulator: record });
+    // A tutorial's screenshots move to the video's own folder before the worker can see it.
+    if (tutorial) v = await store.updateVideo(redis, v.id, { screens: screens.adoptScreens(cfg.OUT_DIR, v.id, screenIds) });
     await enqueueVideo(queues, v.id);
     res.status(201).json(v);
   });
@@ -255,7 +294,16 @@ function createApp({ redis, queues, password = '', secureCookies = false, termsU
       await job.remove();
     }
     await store.deleteVideo(redis, v.id);
+    screens.removeScreens(cfg.OUT_DIR, v.id);
     res.status(204).end();
+  });
+
+  // Screenshot n (0-based) of a phone tutorial, for the dashboard.
+  app.get('/api/videos/:id/screens/:n', async (req, res) => {
+    const file = screens.screenFile(cfg.OUT_DIR, await getVideoOr404(req.params.id), Number(req.params.n));
+    if (!file) throw new HttpError(404, 'No screenshot');
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.sendFile(file);
   });
 
   app.get('/api/media/:id/:kind', async (req, res) => {

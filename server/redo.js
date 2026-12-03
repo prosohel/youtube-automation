@@ -32,7 +32,7 @@ function redoPatch(video, stage, opts = {}) {
   if (stage === 'script') {
     if (!done.topic) throw new Error('There is no topic yet; retry the video instead');
     return {
-      done: { topic: true },
+      done: { topic: true, ...(done.record ? { record: true } : {}) }, // a recorded tutorial keeps its screenshots
       script: null,
       title: null,
       description: null,

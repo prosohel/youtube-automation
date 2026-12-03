@@ -268,4 +268,72 @@ module.exports = [
       })(),
     ];
   })(),
+  // Phone tutorial steps (src/phoneVisuals.js): a redrawn app screen and the one action on it.
+  ...(() => {
+    const privacy = {
+      app: 'WhatsApp', dark: false, accent: '#008069',
+      elements: [
+        { kind: 'appbar', title: 'Privacy', back: true },
+        { kind: 'section', text: 'Who can see my personal info' },
+        { kind: 'row', title: 'Last seen and online', sub: 'Nobody' },
+        { kind: 'row', title: 'Profile photo', sub: 'My contacts' },
+        { kind: 'row', title: 'About', sub: 'Everyone' },
+        { kind: 'row', title: 'Status', sub: 'My contacts' },
+        { kind: 'toggle', title: 'Read receipts', sub: "If turned off, you won't send or receive Read receipts.", on: true },
+        { kind: 'section', text: 'Disappearing messages' },
+        { kind: 'row', title: 'Default message timer', sub: 'Off', chevron: true },
+        { kind: 'row', title: 'Groups', sub: 'Everyone' },
+        { kind: 'row', title: 'Blocked contacts', sub: '3' },
+      ],
+    };
+    const settings = {
+      app: 'WhatsApp', dark: true, accent: '#21c063',
+      elements: [
+        { kind: 'appbar', title: 'Settings', icons: ['Search'] },
+        { kind: 'row', title: 'Contact 1', sub: 'Hey there! I am using WhatsApp.', avatar: true },
+        { kind: 'row', title: 'Account', sub: 'Security notifications, change number', icon: 'Key' },
+        { kind: 'row', title: 'Privacy', sub: 'Block contacts, disappearing messages', icon: 'Lock' },
+        { kind: 'row', title: 'Chats', sub: 'Theme, wallpapers, chat history', icon: 'MessageSquare' },
+        { kind: 'row', title: 'Notifications', sub: 'Message, group & call tones', icon: 'Bell' },
+        { kind: 'row', title: 'Storage and data', sub: 'Network usage, auto-download', icon: 'Database' },
+      ],
+    };
+    const chats = {
+      app: 'WhatsApp', dark: false, accent: '#008069',
+      elements: [
+        { kind: 'appbar', title: 'WhatsApp', icons: ['Camera', 'EllipsisVertical'] },
+        { kind: 'search', text: 'Ask Meta AI or Search' },
+        { kind: 'row', title: 'Contact 1', sub: 'আজকে আসবি?', avatar: true, value: '10:42' },
+        { kind: 'row', title: 'Family', sub: 'Photo', avatar: true, value: '9:15' },
+        { kind: 'navbar', items: [{ label: 'Chats', icon: 'MessageCircle' }, { label: 'Updates', icon: 'RefreshCw' }, { label: 'Communities', icon: 'Users' }, { label: 'Calls', icon: 'Phone' }], active: 0 },
+        { kind: 'menu', items: ['New group', 'New broadcast', 'Linked devices', 'Starred', 'Settings'] },
+      ],
+    };
+    const quick = {
+      app: 'Android', dark: true, accent: '#8ab4f8',
+      elements: [
+        { kind: 'grid', items: [{ label: 'Internet', icon: 'Wifi' }, { label: 'Bluetooth', icon: 'Bluetooth' }, { label: 'Flashlight', icon: 'Zap' }, { label: 'Dark theme', icon: 'Moon' }, { label: 'Hotspot', icon: 'Signal' }, { label: 'Location', icon: 'MapPin' }, { label: 'Battery Saver', icon: 'Battery' }, { label: 'Screen record', icon: 'Video' }] },
+        { kind: 'text', text: 'Tap and hold a tile to open its settings', size: 'small' },
+      ],
+    };
+    const del = {
+      app: 'Gmail', dark: false, accent: '#0b57d0',
+      elements: [
+        { kind: 'appbar', title: 'Inbox', icons: ['Search'] },
+        { kind: 'row', title: 'Contact 1', sub: 'Meeting notes', avatar: true },
+        { kind: 'dialog', title: 'Delete this account?', text: 'All messages and contacts of this account will be removed from this phone.', buttons: ['Cancel', 'Remove'] },
+      ],
+    };
+    const ph = (name, visual) => ({ name, narration: 'এবার প্রাইভেসিতে গিয়ে রিড রিসিপ্ট বন্ধ করে দিন, তাহলে কেউ আর বুঝবে না আপনি মেসেজ পড়েছেন', visual: { type: 'phone', ...visual } });
+    return [
+      ph('phone-toggle', { screen: privacy, action: 'toggle', target: 6, callout: 'Read receipts বন্ধ করুন', step: 3 }),
+      ph('phone-tap', { screen: settings, action: 'tap', target: 3, callout: 'Privacy-তে ট্যাপ করুন', step: 2 }),
+      ph('phone-scroll', { screen: privacy, action: 'scroll', target: 10, callout: 'নিচে Blocked contacts', step: 4 }),
+      ph('phone-menu', { screen: chats, action: 'tap', target: 5, item: 4, callout: 'Settings চাপুন', step: 1 }),
+      ph('phone-type', { screen: { ...chats, elements: chats.elements.filter((e) => e.kind !== 'menu') }, action: 'type', target: 1, text: 'Family', callout: 'নাম লিখে খুঁজুন', step: 5 }),
+      ph('phone-hold', { screen: quick, action: 'hold', target: 0, item: 3, callout: 'Dark theme চেপে ধরুন', step: 1 }),
+      ph('phone-dialog', { screen: del, action: 'tap', target: 2, item: 1, callout: 'Remove চাপুন' }),
+      ph('phone-look', { screen: settings, action: 'look', target: 1, callout: 'আপনার প্রোফাইল এখানে' }),
+    ];
+  })(),
 ];

@@ -86,3 +86,22 @@ To look at the bucket: Cloudflare dashboard → R2 → bucket, or any S3 client 
 - **Backups:** Redis data (settings, history, queue) is in the `redis-data` volume: `docker run --rm -v automation-studio_redis-data:/data -v $PWD:/b alpine tar czf /b/redis-$(date +%F).tgz /data`. Videos are in R2 already.
 - **Disk:** `output/work/` holds render scratch per video; it is safe to delete folders older than a week.
 - **Limits that matter at 6 videos a day:** YouTube's free quota (10,000 units/day ≈ 6 uploads per Google Cloud project; use one project per brand or request more), ElevenLabs credits (~700 per Bangla Short → ~130k a month), the Claude plan's usage window (3 calls per video).
+
+
+## Phone for tutorials (optional, untested on a real server)
+
+Phone tutorials (*Record on the emulator*, `SCRIPT_MODE=tutorial`) need an Android phone that Claude can tap through.
+On your PC that is the Android Studio emulator (`ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` in `.env`). On a
+Linux server use the `phone` service in docker-compose.yml: redroid, Android in a container on the host's kernel.
+
+1. Check the kernel has the binder module: `sudo modprobe binder_linux devices=binder,hwbinder,vndbinder && ls /dev/binder*`.
+   If it fails, install `linux-modules-extra-$(uname -r)` and retry; if there is still no `binder_linux`, this server's
+   kernel cannot run it (use the PC for tutorials).
+2. Load it at every boot: `echo binder_linux | sudo tee /etc/modules-load.d/binder.conf` and
+   `echo 'options binder_linux devices=binder,hwbinder,vndbinder' | sudo tee /etc/modprobe.d/binder.conf`.
+3. In `.env`: `ADB_CONNECT=phone:5555`.
+4. `docker compose --profile phone up -d`, then wait about a minute for Android to boot and check
+   `docker compose exec worker adb connect phone:5555 && docker compose exec worker adb devices`.
+5. The dashboard's *Record on the emulator* option appears once the phone answers. The phone needs about 3 GB of the
+   server's memory while it runs: it competes with the renders, so stop it (`docker compose stop phone`) when you do not
+   make tutorials. Its settings persist between videos (a setting a tutorial turned on stays on).

@@ -119,6 +119,7 @@ function directionPrompt(opts, recent = {}) {
       `- For each scene give "sfx": 0-${MAX_CUES} sound cues like {"sound":"whoosh","at":"enter"}. sound is one of: ${SOUNDS.join(', ')}. ` +
         'at is "enter" (as the scene arrives), "build" (the second before the graphic lands: use riser here), "visual" (when its graphic lands), "items" (on each point of a list, each bar or each timeline event), "emoji" (when its emoji pops; only if the scene has one) or "exit" (the last moment of the scene). ' +
         'Sounds: whoosh/whip/swish for movement, pop/tick/mouse-click for small things landing, ding/chime for a win or a check, impact for a shock or a big number, riser only at "build", type only for a typed-out headline. ' +
+        'The scene change itself (and a punch camera) already gets its own sound matched to the transition, so do not add whoosh/whip/swish on "enter". ' +
         'Sound only what deserves attention; [] makes a quiet scene. Do not put the same cue on every scene.' +
         avoid(recent.sounds)
     );

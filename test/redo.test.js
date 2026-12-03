@@ -196,3 +196,8 @@ test('API: POST /redo resets the stage, queues the job, and refuses bad input or
   assert.equal(posted.status, 409);
   assert.match(posted.json.error, /youtube/);
 });
+
+test('redoPatch script keeps the recording of an emulator tutorial but drops it for any other video', () => {
+  assert.deepEqual(redoPatch({ done: { topic: true, record: true, script: true } }, 'script').done, { topic: true, record: true });
+  assert.deepEqual(redoPatch({ done: { topic: true, script: true } }, 'script').done, { topic: true });
+});

@@ -108,6 +108,19 @@ const SYNTH = {
     }
     return x;
   },
+  /** A short, rising airy sweep that opens out: an iris or clock wipe revealing the next scene, a zoom dive. */
+  swell() {
+    const n = noise(0.45, 61);
+    const x = secs(0.45);
+    let z = 0;
+    for (let i = 0; i < n.length; i++) {
+      const u = i / n.length;
+      const a = 1 - Math.exp((-2 * Math.PI * (400 + 3600 * u ** 1.6)) / SR);
+      z += a * (n[i] - z);
+      x[i] = z * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 1.4;
+    }
+    return biquad(x, 'hp', 220);
+  },
   /** Four keyboard clicks in a row: the hacker theme's typewriter headline. */
   type() {
     const x = secs(0.5);

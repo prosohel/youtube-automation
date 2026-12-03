@@ -7,6 +7,7 @@ const { loadHistory } = require('./history');
 const { EXAM_TYPES, checkExamVisual } = require('./examVisuals');
 const { STORY_TYPES, checkStoryVisual } = require('./storyVisuals');
 const { DRAMA_TYPES, checkDramaVisual } = require('./dramaVisuals');
+const { PHONE_TYPES, checkPhoneVisual, afterAction } = require('./phoneVisuals');
 
 const BASIC_TYPES = ['icon', 'stat', 'list', 'compare'];
 const LIBRARY_TYPES = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor'];
@@ -226,6 +227,8 @@ function validateVisual(visual, opts, scene) {
   const v = visual && typeof visual === 'object' ? visual : {};
   if (BASIC_TYPES.includes(v.type)) return visual;
   if (DRAMA_TYPES.includes(v.type)) return checkDramaVisual(v, scene || {});
+  // A tutorial's redrawn phone screen (src/phoneVisuals.js): scene.screens is the script's list it names by index.
+  if (PHONE_TYPES.includes(v.type)) return checkPhoneVisual(v, { screens: (scene && scene.screens) || [], bangla: isBangla(opts && opts.language) }) || { type: 'icon', icon: 'Smartphone' };
   const icon = { type: 'icon', icon: typeof v.icon === 'string' && v.icon ? v.icon : 'Sparkles' };
   if (EXAM_TYPES.includes(v.type)) return (opts && opts.examGraphics && checkExamVisual(v)) || icon;
   if (STORY_TYPES.includes(v.type)) return checkStoryVisual(v) || icon;
@@ -237,7 +240,29 @@ function validateVisual(visual, opts, scene) {
 function validateVisuals(script, opts) {
   if (!script || !Array.isArray(script.scenes)) return script;
   const cast = Array.isArray(script.cast) ? script.cast : [];
-  return { ...script, scenes: script.scenes.map((s) => ({ ...s, visual: validateVisual(s && s.visual, opts, { cast, narration: (s && s.narration) || '' }) })) };
+  const screens = Array.isArray(script.screens) ? script.screens : [];
+  let prevScreen = null;
+  let prevVisual = null;
+  return {
+    ...script,
+    scenes: script.scenes.map((s) => {
+      const raw = s && s.visual;
+      const visual = validateVisual(raw, opts, { cast, screens, narration: (s && s.narration) || '' });
+      // Two tutorial steps on the same screenshot: the second one does not slide the screen in again, and starts
+      // from what the first one did (a switch turned off stays off). A stored visual already carries that state.
+      if (visual && visual.type === 'phone') {
+        const id = raw && Number.isInteger(raw.screen) ? raw.screen : null;
+        if (id !== null && id === prevScreen && prevVisual) visual.screen = afterAction(prevVisual);
+        if ((id !== null && id === prevScreen) || (raw && raw.cont === true)) visual.cont = true;
+        prevScreen = id;
+        prevVisual = visual;
+      } else {
+        prevScreen = null;
+        prevVisual = null;
+      }
+      return { ...s, visual };
+    }),
+  };
 }
 
 /* ---------- memory: lean away from the graphics the last videos used most ---------- */

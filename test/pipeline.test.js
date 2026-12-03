@@ -484,3 +484,94 @@ test('idea mode: a video without questions is scripted as before, with no exam c
   assert.deepEqual(styleArgs, [[{}]]);
   assert.equal(renders[0].sourceLabel, null, 'no source site, no outro label');
 });
+
+test('a phone tutorial is scripted from its screenshots, in order, and never takes the brand\'s drama theme', async () => {
+  const cfg = require('../src/config');
+  const before = cfg.scriptMode;
+  cfg.scriptMode = 'drama';
+  try {
+    const r = await freshRedis();
+    const outDir = tmpOut();
+    const calls = [];
+    let v = await store.createVideo(r, { topic: 'হোয়াটসঅ্যাপে লাস্ট সিন লুকানো' });
+    v = await store.updateVideo(r, v.id, { screens: ['01.jpg', '02.png'] });
+    const deps = fakeDeps(calls, { outDir });
+    const styleOpts = [];
+    const resolve = deps.resolveStyle;
+    deps.resolveStyle = (style, o) => {
+      styleOpts.push(o || {});
+      return resolve(style, o);
+    };
+    const done = await runVideoJob(v.id, { redis: r, deps, outDir });
+    assert.equal(done.status, 'ready');
+    assert.deepEqual(calls.filter((c) => c === 'script' || c.startsWith('tutorialScript')), ['tutorialScript:01.jpg,02.png']);
+    assert.equal(styleOpts.length, 1);
+    assert.equal(styleOpts[0].forceTheme, undefined); // the brand is in drama mode: no drama-bd theme for a tutorial
+    const tap = done.script.scenes[1].visual;
+    assert.equal(tap.type, 'phone');
+    assert.equal(tap.screen.elements[tap.target].title, 'Privacy'); // the screen was copied into the scene
+  } finally {
+    cfg.scriptMode = before;
+  }
+});
+
+test('a tutorial recorded on the emulator: the phone is recorded first, its screens feed the script, and a later retry never records again', async () => {
+  const r = await freshRedis();
+  const outDir = tmpOut();
+  const calls = [];
+  let v = await store.createVideo(r, { topic: 'turn on dark theme' });
+  v = await store.updateVideo(r, v.id, { emulator: { goal: 'turn on dark theme', start: 'settings' } });
+  const deps = fakeDeps(calls, { outDir });
+  const done = await runVideoJob(v.id, { redis: r, deps, outDir });
+  assert.equal(done.status, 'ready');
+  assert.equal(done.done.record, true);
+  assert.deepEqual(done.screens, ['screen-01.png', 'screen-02.png']);
+  assert.deepEqual(calls.filter((c) => c.startsWith('record') || c.startsWith('tutorialScript')), ['record:turn on dark theme:settings', 'tutorialScript:screen-01.png,screen-02.png']);
+  assert.ok(done.log.some((l) => /Recorded 1 step on 2 screens/.test(l.line || l)));
+
+  // Redo the script: the recording stays, the script is written again from the same screens.
+  const { redoPatch } = require('../server/redo');
+  await store.updateVideo(r, v.id, redoPatch(done, 'script'));
+  const again = await runVideoJob(v.id, { redis: r, deps, outDir });
+  assert.equal(again.status, 'ready');
+  assert.equal(calls.filter((c) => c.startsWith('record')).length, 1);
+  assert.equal(calls.filter((c) => c.startsWith('tutorialScript')).length, 2);
+});
+
+test('a failed recording stops the video before any script or voice is paid for, and says why', async () => {
+  const r = await freshRedis();
+  const outDir = tmpOut();
+  const calls = [];
+  let v = await store.createVideo(r, { topic: 'turn on dark theme' });
+  v = await store.updateVideo(r, v.id, { emulator: { goal: 'turn on dark theme', start: 'settings' } });
+  await assert.rejects(runVideoJob(v.id, { redis: r, deps: fakeDeps(calls, { outDir, recordFails: 'No phone connected' }), outDir }), /No phone connected/);
+  assert.deepEqual(calls.filter((c) => !c.startsWith('record')), []);
+  const after = await store.getVideo(r, v.id);
+  assert.equal(after.done.record, undefined);
+});
+
+test('script mode tutorial: the topic found becomes the goal recorded on the phone, then it is a tutorial', async () => {
+  const cfg = require('../src/config');
+  const before = cfg.scriptMode;
+  cfg.scriptMode = 'tutorial';
+  try {
+    const r = await freshRedis();
+    const outDir = tmpOut();
+    const calls = [];
+    const v = await store.createVideo(r, {}); // no topic: the AI picks one
+    const done = await runVideoJob(v.id, { redis: r, deps: fakeDeps(calls, { outDir }), outDir });
+    assert.equal(done.status, 'ready');
+    assert.deepEqual(done.emulator, { goal: done.topic, start: 'settings' });
+    assert.ok(calls.some((c) => c === `record:${done.topic}:settings`));
+    assert.ok(calls.some((c) => c.startsWith('tutorialScript:screen-01.png')));
+    assert.ok(!calls.includes('script'), 'the ordinary script is not written');
+    // Another mode never records.
+    cfg.scriptMode = 'idea';
+    const calls2 = [];
+    const v2 = await store.createVideo(r, {});
+    await runVideoJob(v2.id, { redis: r, deps: fakeDeps(calls2, { outDir }), outDir });
+    assert.ok(!calls2.some((c) => c.startsWith('record')));
+  } finally {
+    cfg.scriptMode = before;
+  }
+});

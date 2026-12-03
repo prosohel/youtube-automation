@@ -143,3 +143,18 @@ other theme draws the default exam card. `resolveStyle(requested, { family: 'exa
 Routes are in [server/api.js](../server/api.js). The tests in [test/api.test.js](../test/api.test.js) start
 the app on a free port against the test Redis and call it with `fetch`. The dashboard's fetch helper is
 [web/src/api.js](../web/src/api.js).
+
+### Phone tutorials (screenshots → redrawn phone)
+
+A video made from screenshots of the steps, uploaded in the dashboard (*Add a video → Phone tutorial from screenshots*).
+
+| Step | File | What happens |
+|---|---|---|
+| upload | [web/src/pages/Queue.jsx](../web/src/pages/Queue.jsx), [server/screens.js](../server/screens.js) | The browser shrinks each screenshot to a JPEG (~300 KB) and posts it to `POST /api/screens`; `POST /api/videos` names them in order (`screens`) and they move to `output/uploads/<videoId>/01.jpg...`. A topic is required. Deleting the video deletes them. |
+| script | [src/tutorial.js](../src/tutorial.js) | Claude reads the screenshots (CLI: copies in a fresh temp folder + Read; API: attached images) and returns `screens` (each screenshot redrawn as a list of elements) and one scene per step. Labels are copied as written; names, numbers and chats become placeholders; secret fields are masked. Runs instead of the brand's script mode, and never takes the drama/story theme. |
+| check | [src/phoneVisuals.js](../src/phoneVisuals.js) | Cleans each screen (17 element kinds, lucide icons only) and copies it into the scene's `visual` (`type: 'phone'`), so re-renders never need the screenshots. `target` is an element index (plus `item` for tabs, grid, navbar, menu, dialog and appbar icons): no pixel coordinates. |
+| render | [src/remotion/phone/](../src/remotion/phone/index.jsx) | Lays the screen out on a 360 x 780 grid inside a phone, on the video's theme: slide in, scroll to the target, spotlight and lean in, finger tap / toggle / type (keyboard) / long press, the screen reacts, zoom back out. Steps on one phone cut into each other; the callout and step badge replace the headline. |
+
+**Recorded on an emulator instead of uploaded** (*Phone tutorial → Record on the emulator*, shown only when a phone is connected). `POST /api/videos` takes `emulator: { goal, start }` (the goal is the topic) and the pipeline gets one more stage, `record`, before `script`: [src/emulate.js](../src/emulate.js) resets the phone, opens the start app, then loops (screenshot + the element list from uiautomator, [src/emulator.js](../src/emulator.js) → Claude picks tap / hold / type / scroll / back → adb) until the goal shows, keeping `screen-NN.png` in `output/uploads/<videoId>/`. From there it is a normal tutorial. It fails with a clear message when nothing needed doing or the goal was not reached; a retry after a later failure never records again, and *Redo script* keeps the recording. The emulator runs on the PC: compose sets `ADB_SERVER_SOCKET` (put `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` in `.env`; adb listens on the PC's loopback only, never start it with `-a`). On a server it is empty, `GET /api/emulator` says `available: false` and the option stays hidden. Try it without the dashboard: `npm run emulate -- "Turn on dark theme" --start=settings`.
+
+Gallery: `npm run render:gallery -- --themes=glass,minimal --formats=shorts --only=phone-toggle,phone-menu` (samples in [src/gallerySamples.js](../src/gallerySamples.js)). Tests: `test/phone.test.js`, `test/screens.test.js`, and the tutorial case in `test/pipeline.test.js`.

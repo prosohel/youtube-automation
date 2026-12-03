@@ -38,6 +38,80 @@ function VideoOption({ spec, value, brandValue, onChange }) {
   );
 }
 
+// Phone tutorial screenshots (src/tutorial.js): shrunk in the browser so each upload stays small (the API and nginx
+// take ~1 MB bodies), sent one by one to POST /api/screens, then named in order in POST /api/videos.
+const MAX_SHOTS = 12;
+async function shrinkShot(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, no) => {
+      img.onload = ok;
+      img.onerror = () => no(new Error(`${file.name} is not an image`));
+      img.src = url;
+    });
+    // Busy screens (photos, feeds) encode large: lower the quality, then the size, until the upload is well
+    // under nginx's 1 MB body limit (base64 adds a third).
+    const LIMIT = 700 * 1024;
+    let data = '';
+    for (const [width, quality] of [[1080, 0.82], [1080, 0.7], [1080, 0.6], [900, 0.6], [720, 0.55]]) {
+      const k = Math.min(1, width / img.naturalWidth, (width * 2.25) / img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * k);
+      canvas.height = Math.round(img.naturalHeight * k);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      data = canvas.toDataURL('image/jpeg', quality);
+      if (data.length <= LIMIT) break;
+    }
+    return data;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** The screenshots of a tutorial, in step order: thumbnails that can be moved or removed. */
+function Shots({ shots, setShots }) {
+  const move = (i, d) => setShots((list) => {
+    const next = [...list];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    return next;
+  });
+  const drop = (i) => setShots((list) => {
+    URL.revokeObjectURL(list[i].preview);
+    return list.filter((_, k) => k !== i);
+  });
+  const pick = (e) => {
+    const files = [...e.target.files].filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
+    e.target.value = '';
+    setShots((list) => [...list, ...files.map((file) => ({ key: `${file.name}-${file.size}-${Math.random()}`, file, preview: URL.createObjectURL(file) }))].slice(0, MAX_SHOTS));
+  };
+  return (
+    <div className="q-shots-wrap">
+      <span className="hint">Screenshots of each step, in order (up to {MAX_SHOTS}). Claude redraws every screen, so personal data on them never reaches the video, and turns each into a tap-by-tap step. The topic says what they show how to do.</span>
+      <div className="q-shots">
+        {shots.map((s, i) => (
+          <figure key={s.key} className="q-shot">
+            <img src={s.preview} alt={`Step ${i + 1}`} />
+            <figcaption>
+              <span>{i + 1}</span>
+              <button type="button" className="link-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move step ${i + 1} earlier`}>‹</button>
+              <button type="button" className="link-btn" disabled={i === shots.length - 1} onClick={() => move(i, 1)} aria-label={`Move step ${i + 1} later`}>›</button>
+              <button type="button" className="link-btn" onClick={() => drop(i)} aria-label={`Remove step ${i + 1}`}>×</button>
+            </figcaption>
+          </figure>
+        ))}
+        {shots.length < MAX_SHOTS && (
+          <label className="q-shot q-shot-add">
+            <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={pick} />
+            <Icon d={ICONS.plus} size={18} />
+            <span>Add screenshots</span>
+          </label>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AddVideo({ brands, picked, onAdded, setToast }) {
   const [topic, setTopic] = useState('');
   const [chosen, setChosen] = useState(null);
@@ -46,7 +120,14 @@ function AddVideo({ brands, picked, onAdded, setToast }) {
   const [prompt, setPrompt] = useState('');
   const [overrides, setOverrides] = useState({}); // SETTING_KEY -> value chosen for this video only ('' = brand default)
   const [more, setMore] = useState(false);
+  const [phone, setPhone] = useState(false);
+  const [shots, setShots] = useState([]); // phone tutorial screenshots, in step order
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState('shots'); // 'shots' = screenshots uploaded here, 'record' = Claude records on the emulator
+  const [start, setStart] = useState('settings');
+  const { data: emu } = usePoll(phone ? '/api/emulator' : null, 15000);
+  const record = phone && mode === 'record' && Boolean(emu && emu.available);
+  const tutorial = phone && !record && shots.length > 0;
   // The brand follows the one picked in the sidebar (or the only brand there is) until it is chosen here.
   const defaultId = brands.some((b) => b.id === picked) ? picked : brands.length === 1 ? brands[0].id : '';
   const brandId = chosen !== null && brands.some((b) => b.id === chosen) ? chosen : defaultId;
@@ -64,11 +145,22 @@ function AddVideo({ brands, picked, onAdded, setToast }) {
     setBusy(true);
     try {
       const own = Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== ''));
-      await api.send('POST', '/api/videos', { brandId, topic, category: categories.includes(category) ? category : '', platforms, prompt: prompt.trim(), overrides: own });
+      const screens = [];
+      if (tutorial) {
+        for (let i = 0; i < shots.length; i++) {
+          setToast(`Uploading screenshot ${i + 1} of ${shots.length}...`);
+          screens.push((await api.send('POST', '/api/screens', { data: await shrinkShot(shots[i].file) })).id);
+        }
+      }
+      await api.send('POST', '/api/videos', { brandId, topic, category: categories.includes(category) ? category : '', platforms, prompt: prompt.trim(), overrides: own, ...(tutorial ? { screens } : {}), ...(record ? { emulator: { goal: topic.trim(), start } } : {}) });
+      if (tutorial) {
+        shots.forEach((s) => URL.revokeObjectURL(s.preview));
+        setShots([]);
+      }
       setTopic('');
       setPrompt('');
       setOverrides({});
-      setToast('Added to the queue');
+      setToast(tutorial ? 'Phone tutorial added to the queue' : record ? 'Added: Claude will record it on the phone' : 'Added to the queue');
       onAdded();
     } catch (err) {
       setToast(err.message);
@@ -95,7 +187,7 @@ function AddVideo({ brands, picked, onAdded, setToast }) {
         </label>
         <label className="field q-f-topic">
           Topic
-          <input lang={lang} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Leave empty and AI picks a trending topic" />
+          <input lang={lang} value={topic} required={tutorial || record} onChange={(e) => setTopic(e.target.value)} placeholder={record ? 'What Claude should do on the phone, e.g. turn on dark theme' : tutorial ? 'What the screenshots show how to do, e.g. hide last seen on WhatsApp' : 'Leave empty and AI picks a trending topic'} />
         </label>
         <label className="field q-f-cat">
           Category
@@ -121,10 +213,39 @@ function AddVideo({ brands, picked, onAdded, setToast }) {
             ))}
           </div>
         </fieldset>
+        <button type="button" className="link-btn q-more" aria-expanded={phone} aria-controls="phone-shots" onClick={() => setPhone((m) => !m)}>
+          {phone ? 'Hide phone tutorial' : 'Phone tutorial (screenshots or the emulator)'}{shots.length ? ` · ${shots.length}` : ''}
+        </button>
         <button type="button" className="link-btn q-more" aria-expanded={more} aria-controls="video-options" onClick={() => setMore((m) => !m)}>
           {more ? 'Hide options for this video' : 'Options for this video'}{chosenCount ? ` · ${chosenCount} set` : ''}
         </button>
       </div>
+      {phone && (
+        <div id="phone-shots" className="q-opts">
+          <span className="eyebrow">Phone tutorial</span>
+          <div className="q-seg" role="group" aria-label="Where the screenshots come from">
+            <button type="button" className={mode === 'shots' ? 'is-on' : ''} aria-pressed={mode === 'shots'} onClick={() => setMode('shots')}>Upload screenshots</button>
+            <button type="button" className={mode === 'record' ? 'is-on' : ''} aria-pressed={mode === 'record'} onClick={() => setMode('record')}>Record on the emulator</button>
+          </div>
+          {mode === 'record' ? (
+            emu && emu.available ? (
+              <div className="q-record">
+                <span className="hint">Claude operates the virtual phone ({emu.serial}) itself: it opens the app, taps its way to what the Topic says and keeps a screenshot of every step. Keep the emulator window open until the video is made. It never types passwords or changes anything else.</span>
+                <label className="field">
+                  Start in
+                  <select value={start} onChange={(e) => setStart(e.target.value)}>
+                    {(emu.starts || ['settings']).map((s) => <option key={s} value={s}>{s === 'home' ? 'Home screen' : s === 'chrome' ? 'Chrome' : 'Settings'}</option>)}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <span className="hint">{emu ? 'No phone is connected to this dashboard. Start the emulator on this PC (Android Studio, Device Manager) and set ADB_SERVER_SOCKET=tcp:host.docker.internal:5037 in .env. A server has no emulator: use screenshots there.' : 'Looking for the phone...'}</span>
+            )
+          ) : (
+            <Shots shots={shots} setShots={setShots} />
+          )}
+        </div>
+      )}
       {more && (
         <div id="video-options" className="q-opts">
           <span className="eyebrow">Options for this video</span>

@@ -88,13 +88,15 @@ export function PlatformStatus({ rec, platform }) {
 }
 
 export const STAGES = ['topic', 'script', 'voice', 'render'];
-const STAGE_NAMES = { topic: 'Topic', script: 'Script', voice: 'Voice', render: 'Render' };
+const STAGE_NAMES = { topic: 'Topic', record: 'Record', script: 'Script', voice: 'Voice', render: 'Render' };
+// A video recorded on the emulator has one more step, between the topic and the script.
+const stagesOf = (video) => (video.emulator ? ['topic', 'record', 'script', 'voice', 'render'] : STAGES);
 
 export function StageBar({ video }) {
   const done = video.done || {};
   return (
     <ol className="stagebar" aria-label="Progress">
-      {STAGES.map((s) => {
+      {stagesOf(video).map((s) => {
         const isDone = done[s];
         const active = !isDone && video.stage === s && video.status === 'working';
         return (

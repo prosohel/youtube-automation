@@ -629,3 +629,21 @@ test('F6: a brandId sent as a list is stored as the brand\'s id', async (t) => {
   else assert.equal(edited.status, 400);
   assert.ok((await store.listRules(redis)).every((x) => x.brandId === brand.id), 'every stored brandId is the id string');
 });
+
+test('recording a phone tutorial on the emulator: the goal becomes the topic, the start is checked, the phone check answers', async (t) => {
+  const { call, redis, queues } = await boot(t);
+  const { id: brandId } = await seedBrand(redis);
+  const res = await call('POST', '/api/videos', { brandId, topic: '', emulator: { goal: '  turn on dark theme ', start: 'settings' } });
+  assert.equal(res.status, 201);
+  assert.equal(res.json.topic, 'turn on dark theme');
+  const saved = await call('GET', `/api/videos/${res.json.id}`);
+  assert.deepEqual(saved.json.emulator, { goal: 'turn on dark theme', start: 'settings' });
+  assert.ok(await queues.videos.getJob(res.json.id));
+  assert.equal((await call('POST', '/api/videos', { brandId, emulator: { goal: 'x', start: 'banking' } })).status, 400);
+  assert.equal((await call('POST', '/api/videos', { brandId, emulator: { goal: '  ' } })).status, 400);
+  assert.equal((await call('POST', '/api/videos', { brandId, topic: 'x', screens: ['aaaaaaaaaaaaaaaaaaaaaaaa'], emulator: { goal: 'x' } })).status, 400);
+  const phone = await call('GET', '/api/emulator');
+  assert.equal(phone.status, 200);
+  assert.equal(typeof phone.json.available, 'boolean');
+  assert.ok(phone.json.starts.includes('settings'));
+});

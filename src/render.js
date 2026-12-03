@@ -204,7 +204,7 @@ function sceneFrames(sc, fps) {
  * an exam card: a scene with footage draws no graphic, and the card is the scene's content.
  */
 function wantsFootage(sc, visuals) {
-  if (sc.visual && (EXAM_TYPES.includes(sc.visual.type) || sc.visual.type === 'drama')) return false; // a drama shot is the whole frame
+  if (sc.visual && (EXAM_TYPES.includes(sc.visual.type) || sc.visual.type === 'drama' || sc.visual.type === 'phone')) return false; // a drama shot / tutorial phone is the whole frame
   return visuals === 'footage' || (visuals === 'mixed' && Boolean(sc.broll));
 }
 

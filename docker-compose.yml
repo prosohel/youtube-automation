@@ -10,6 +10,12 @@ x-env: &env
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:7000}
   REMOTION_GL: ${REMOTION_GL:-swangle} # software WebGL; the server has no GPU
   TZ: Asia/Dhaka
+  # Phone tutorials recorded on an emulator: the adb server of the machine Docker runs on. Leave empty on a server
+  # (no phone there, the option stays hidden); on your PC set tcp:host.docker.internal:5037 in .env and keep the
+  # emulator running (Android Studio > Device Manager). adb listens on this PC's loopback only: nothing is exposed.
+  ADB_SERVER_SOCKET: ${ADB_SERVER_SOCKET:-}
+  # Or a phone on the network, e.g. the "phone" service below (profile phone): ADB_CONNECT=phone:5555 in .env.
+  ADB_CONNECT: ${ADB_CONNECT:-}
 
 x-logging: &logging
   logging:
@@ -58,6 +64,8 @@ services:
       resources:
         limits:
           memory: 1G
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - redis
     restart: unless-stopped
@@ -79,6 +87,8 @@ services:
       - ./assets:/app/assets
     shm_size: "2gb" # headless Chrome (Remotion) needs more than Docker's 64 MB default
     init: true # reaps Chrome/ffmpeg child processes
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     deploy:
       resources:
         limits:
@@ -90,5 +100,30 @@ services:
     restart: unless-stopped
     <<: *logging
 
+  # An Android phone for the phone tutorials (Record on the emulator, SCRIPT_MODE=tutorial) on a Linux server: redroid runs
+  # Android in a container on the host's kernel (no hardware virtualization needed, but the kernel needs the binder
+  # module: see docs/deploy.md "Phone for tutorials"). Off by default: `docker compose --profile phone up -d`.
+  # adb on it (5555) is not published: only the web and worker containers reach it.
+  phone:
+    profiles: ["phone"]
+    image: redroid/redroid:13.0.0-latest
+    privileged: true
+    command:
+      - androidboot.redroid_width=1080
+      - androidboot.redroid_height=2400
+      - androidboot.redroid_dpi=420
+      - androidboot.redroid_fps=30
+      - androidboot.redroid_gpu_mode=guest # software rendering: the server has no GPU
+    volumes:
+      - phone-data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 3G
+    restart: unless-stopped
+    <<: *logging
+
 volumes:
+  phone-data:
   redis-data:

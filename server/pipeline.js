@@ -19,6 +19,13 @@ function realDeps() {
     // opts.log receives the reason when no question is usable (the pipeline puts it in the video's log).
     findQuestions: (category, opts) => require('../src/questions').findQuestions(category, opts),
     writeScript: (topic) => require('../src/script').writeScript(topic),
+    // Phone tutorial: the script of a video made from the owner's screenshots (paths, in order).
+    writeTutorialScript: (topicInfo, files, opts) => require('../src/tutorial').writeTutorialScript(topicInfo, files, opts),
+    // Phone tutorial recorded by Claude on the emulator (src/emulate.js): the screenshots land in opts.outDir.
+    recordEmulator: async (goal, opts) => {
+      const emulate = require('../src/emulate');
+      return emulate.assertRecorded(await emulate.recordGoal(goal, opts));
+    },
     // Question mode: the script of a video made from exam questions (topicInfo.questions). opts.log receives the
     // retry and the fixed texts (the pipeline puts them in the video's log).
     writeQuestionScript: (topicInfo, opts) => require('../src/questions/script').writeQuestionScript(topicInfo, opts),
@@ -36,6 +43,10 @@ function realDeps() {
 }
 
 const sceneFile = (workDir, i) => path.join(workDir, `scene-${String(i).padStart(2, '0')}.mp3`);
+
+/** A phone tutorial: the owner uploaded screenshots of the steps (server/api.js keeps them in output/uploads/<id>). */
+const isTutorial = (v) => Boolean(v && Array.isArray(v.screens) && v.screens.length);
+const screenFiles = (v, outDir) => (v.screens || []).map((name) => path.join(outDir, 'uploads', v.id, path.basename(String(name))));
 
 const isQuestionVideo = (v) => Boolean(v && v.topicInfo && v.topicInfo.questions && v.topicInfo.questions.length);
 
@@ -92,8 +103,21 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       await say(info ? `Questions: ${info.questions.length} from ${info.sourceUrl}` : `No usable questions (${reason}), finding a topic instead`);
     }
     info = info || (await deps.findTopic(category));
-    v = await markDone('topic', { topicInfo: info, topic: info.topic });
+    // Tutorial mode: the topic is the goal Claude records on the phone (a video with uploaded screenshots needs no recording).
+    const record = cfg.scriptMode === 'tutorial' && !info.questions?.length && !isTutorial(v) && !v.emulator ? { goal: info.topic, start: 'settings' } : null;
+    v = await markDone('topic', { topicInfo: info, topic: info.topic, ...(record ? { emulator: record } : {}) });
     await say(`Topic: ${info.topic}`);
+  }
+
+  if (v.emulator && !v.done.record) {
+    // Claude drives the phone to the goal and keeps a screenshot of every step; from here on it is a tutorial made
+    // from uploaded screenshots. Its own stage, so a failure later (script, voice) never records again.
+    await startStage('record', `Recording on the phone: ${v.emulator.goal}`);
+    const dir = path.join(outDir, 'uploads', path.basename(v.id));
+    fs.rmSync(dir, { recursive: true, force: true }); // a Retry starts from nothing
+    const rec = await deps.recordEmulator(v.emulator.goal, { outDir: dir, start: v.emulator.start, log: say });
+    v = await markDone('record', { screens: rec.screens.map((f) => path.basename(f)) });
+    await say(`Recorded ${rec.steps.length} step${rec.steps.length === 1 ? '' : 's'} on ${rec.screens.length} screens`);
   }
 
   if (!v.done.script) {
@@ -102,13 +126,20 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
     // videos get the exam cards and an exam look. Graphics are checked once here, so the stored script (and any
     // resumed render) holds clean data.
     const questionVideo = Boolean(v.topicInfo.questions?.length);
-    const raw = questionVideo ? await deps.writeQuestionScript(v.topicInfo, { log: say }) : await deps.writeScript(v.topicInfo);
+    // A tutorial is made from its screenshots whatever the brand's script mode: no drama or story theme.
+    const tutorial = !questionVideo && isTutorial(v);
+    const raw = questionVideo
+      ? await deps.writeQuestionScript(v.topicInfo, { log: say })
+      : tutorial
+        ? await deps.writeTutorialScript(v.topicInfo, screenFiles(v, outDir), { log: say })
+        : await deps.writeScript(v.topicInfo);
     const script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
-    // Story and drama videos always wear their own theme (the CLI does the same in src/index.js).
+    if (tutorial && !script.scenes.some((s) => s.visual && s.visual.type === 'phone')) throw new Error('No step could be drawn from the screenshots: check they show the steps, then Retry');
+    // Story and drama videos always wear their own theme (the CLI does the same in src/index.js); a tutorial never does.
     const modeTheme = require('../src/style').modeTheme(cfg.scriptMode);
     const { theme } = questionVideo
       ? deps.resolveStyle(script.style || {}, { family: 'exam' })
-      : modeTheme
+      : modeTheme && !tutorial
         ? deps.resolveStyle(script.style || {}, { forceTheme: modeTheme })
         : deps.resolveStyle(script.style || {});
     v = await markDone('script', {

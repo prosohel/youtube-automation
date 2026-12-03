@@ -51,6 +51,29 @@ function fakeDeps(calls, opts = {}) {
         ],
       };
     },
+    // Phone tutorial's script: one redrawn screen, an opening look and one tap on it. Records the files it was given.
+    writeTutorialScript: async (info, files) => {
+      calls.push(`tutorialScript:${files.map((f) => path.basename(f)).join(',')}`);
+      await wait();
+      return {
+        title: opts.title || 'টিউটোরিয়াল',
+        description: 'desc',
+        tags: ['phone'],
+        style: { theme: 'glass' },
+        screens: [{ app: 'WhatsApp', accent: '#008069', elements: [{ kind: 'appbar', title: 'Settings' }, { kind: 'row', title: 'Privacy' }] }],
+        scenes: [
+          { narration: 'শুরু', headline: 'h', visual: { type: 'phone', screen: 0, action: 'look', target: -1, step: 0 } },
+          { narration: 'প্রাইভেসি চাপুন', headline: 'h', visual: { type: 'phone', screen: 0, action: 'tap', target: 1, step: 1, callout: 'Privacy-তে ট্যাপ করুন' } },
+        ],
+      };
+    },
+    // Phone tutorial recorded on the emulator: two screens (a step and the result). Records its goal and start.
+    recordEmulator: async (goal, o) => {
+      calls.push(`record:${goal}:${o.start}`);
+      await wait();
+      if (opts.recordFails) throw new Error(opts.recordFails);
+      return { goal, reached: true, steps: [{ action: 'tap' }], screens: ['screen-01.png', 'screen-02.png'].map((n) => path.join(o.outDir, n)) };
+    },
     resolveStyle: () => ({ theme: { id: 'neon', seed: 7 } }),
     pickProvider: () => ({ name: 'eleven' }),
     edgeProvider: () => ({ name: 'edge', edge: true }),
