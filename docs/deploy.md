@@ -63,7 +63,7 @@ TikTok posts only to your own account until the app passes TikTok's audit. Meta 
 ## 5. Start
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker compose up -d --build
 docker compose logs -f --tail=50 web worker
 ```
 Open `https://studio.example.com`, log in with the password, connect each brand's YouTube/TikTok under Brands, set the
@@ -81,7 +81,7 @@ To look at the bucket: Cloudflare dashboard → R2 → bucket, or any S3 client 
 
 ## 7. Day to day
 
-- **Update:** `git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+- **Update:** `git pull && docker compose up -d --build`
 - **Logs:** `docker compose logs -f worker` (renders, critique scores, posting)
 - **Backups:** Redis data (settings, history, queue) is in the `redis-data` volume: `docker run --rm -v automation-studio_redis-data:/data -v $PWD:/b alpine tar czf /b/redis-$(date +%F).tgz /data`. Videos are in R2 already.
 - **Disk:** `output/work/` holds render scratch per video; it is safe to delete folders older than a week.
@@ -94,14 +94,17 @@ Phone tutorials (*Record on the emulator*, `SCRIPT_MODE=tutorial`) need an Andro
 On your PC that is the Android Studio emulator (`ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` in `.env`). On a
 Linux server use the `phone` service in docker-compose.yml: redroid, Android in a container on the host's kernel.
 
-1. Check the kernel has the binder module: `sudo modprobe binder_linux devices=binder,hwbinder,vndbinder && ls /dev/binder*`.
-   If it fails, install `linux-modules-extra-$(uname -r)` and retry; if there is still no `binder_linux`, this server's
+1. Check the kernel has the binder module: `sudo modprobe binder_linux devices=binder,hwbinder,vndbinder && lsmod | grep binder`.
+   On newer kernels (binderfs) there are no `/dev/binder*` files on the host: that is fine, redroid mounts binderfs itself.
+   If modprobe fails, install `linux-modules-extra-$(uname -r)` and retry; if there is still no `binder_linux`, this server's
    kernel cannot run it (use the PC for tutorials).
 2. Load it at every boot: `echo binder_linux | sudo tee /etc/modules-load.d/binder.conf` and
    `echo 'options binder_linux devices=binder,hwbinder,vndbinder' | sudo tee /etc/modprobe.d/binder.conf`.
-3. In `.env`: `ADB_CONNECT=phone:5555`.
+3. In `.env`: `ADB_CONNECT=phone:5555`, and no `ADB_SERVER_SOCKET` (that one is for the PC: on a server adb would wait
+   for an adb server on the host that does not exist).
 4. `docker compose --profile phone up -d`, then wait about a minute for Android to boot and check
-   `docker compose exec worker adb connect phone:5555 && docker compose exec worker adb devices`.
+   `docker compose exec worker sh -c 'unset ADB_SERVER_SOCKET; adb connect phone:5555 && adb devices'` (one line
+   `phone:5555  device`; the app drops the empty `ADB_SERVER_SOCKET` itself, a shell has to unset it).
 5. The dashboard's *Record on the emulator* option appears once the phone answers. The phone needs about 3 GB of the
    server's memory while it runs: it competes with the renders, so stop it (`docker compose stop phone`) when you do not
    make tutorials. Its settings persist between videos (a setting a tutorial turned on stays on).

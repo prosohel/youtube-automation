@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { adbBin, parseUi, usableNodes, describeNodes, inputText, actionCommands } = require('../src/emulator');
+const { adbBin, adbEnv, parseUi, usableNodes, describeNodes, inputText, actionCommands } = require('../src/emulator');
 const { stepPrompt, STEP_SCHEMA } = require('../src/emulate');
 
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
@@ -85,4 +85,10 @@ test('the step prompt carries the goal, the elements, the steps so far and the s
   assert.match(p, /1\. tap "Display" \(the screen did not change\)/);
   assert.match(p, /never type or reveal a password/);
   assert.deepEqual(STEP_SCHEMA.required, ['done', 'why']);
+});
+
+test('adbEnv: an empty ADB_SERVER_SOCKET is dropped (adb rejects it), a set one is kept', () => {
+  assert.equal('ADB_SERVER_SOCKET' in adbEnv({ ADB_SERVER_SOCKET: '', ADB_CONNECT: 'phone:5555' }), false);
+  assert.equal(adbEnv({ ADB_SERVER_SOCKET: '', ADB_CONNECT: 'phone:5555' }).ADB_CONNECT, 'phone:5555');
+  assert.equal(adbEnv({ ADB_SERVER_SOCKET: 'tcp:host.docker.internal:5037' }).ADB_SERVER_SOCKET, 'tcp:host.docker.internal:5037');
 });

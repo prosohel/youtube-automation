@@ -18,11 +18,21 @@ function adbBin(env = process.env, exists = fs.existsSync) {
   return 'adb';
 }
 
+/**
+ * adb's environment. docker-compose.yml always sets ADB_SERVER_SOCKET, empty on a server (phone container via
+ * ADB_CONNECT); adb rejects an empty one ("unknown socket specification") instead of starting its own server, so drop it.
+ */
+function adbEnv(env = process.env) {
+  if (env.ADB_SERVER_SOCKET) return env;
+  const { ADB_SERVER_SOCKET, ...rest } = env; // eslint-disable-line no-unused-vars
+  return rest;
+}
+
 /** Run adb (ANDROID_SERIAL picks one device when several are connected). binary: stdout comes back as a Buffer. */
 function adb(args, { binary = false, timeoutMs = 30000 } = {}) {
   const full = process.env.ANDROID_SERIAL ? ['-s', process.env.ANDROID_SERIAL, ...args] : args;
   return new Promise((resolve, reject) => {
-    execFile(adbBin(), full, { encoding: binary ? 'buffer' : 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs, windowsHide: true }, (err, stdout, stderr) => {
+    execFile(adbBin(), full, { env: adbEnv(), encoding: binary ? 'buffer' : 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs, windowsHide: true }, (err, stdout, stderr) => {
       if (err) return reject(new Error(`adb ${args.join(' ')}: ${String(stderr || err.message).trim()}`));
       resolve(stdout);
     });
@@ -209,4 +219,4 @@ async function reset(start) {
   await sleep(500);
 }
 
-module.exports = { availablePhone, reset, adbBin, adb, sleep, parseUi, usableNodes, describeNodes, inputText, actionCommands, screenSize, screenshot, readScreen, run, openApp, ensureDevice, APPS };
+module.exports = { availablePhone, reset, adbBin, adbEnv, adb, sleep, parseUi, usableNodes, describeNodes, inputText, actionCommands, screenSize, screenshot, readScreen, run, openApp, ensureDevice, APPS };
