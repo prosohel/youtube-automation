@@ -6,7 +6,10 @@
 const crypto = require('crypto');
 
 const COOKIE = 'studio_session';
-const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_MS = 30 * 24 * 60 * 60 * 1000; // a session ends this long after sign-in, however busy (SESSION_MAX_HOURS)
+const IDLE_MS = 60 * 60 * 1000; // ... or after this long without use (SESSION_IDLE_MINUTES; 0 turns it off)
+const RENEW_MS = 60 * 1000; // the last-use time in the cookie is rewritten at most this often
+const POLL_HEADER = 'x-studio-poll'; // the dashboard's background refreshes: not use, so they keep no session alive
 const MAX_FAILS = 5; // wrong passwords per address before it is locked out
 const LOCK_MS = 15 * 60 * 1000;
 const MIN_LENGTH = 8;
@@ -78,27 +81,32 @@ ${policies}
  *  - routes: GET/POST /login and POST /logout (register before the gate);
  *  - gate: lets signed-in requests through; /api gets 401, a page gets sent to /login (and back afterwards).
  */
-function createAuth({ password, secureCookies = false, now = Date.now, termsUrl = '', privacyUrl = '' }) {
+function createAuth({ password, secureCookies = false, now = Date.now, termsUrl = '', privacyUrl = '', maxMs = MAX_MS, idleMs = IDLE_MS }) {
   const pw = String(password || '');
   const policies = policyLinks({ termsUrl, privacyUrl });
   const page = (opts) => loginPage({ ...opts, policies });
   if (!pw) return null;
   if (pw.length < MIN_LENGTH) throw new Error(`DASHBOARD_PASSWORD must be at least ${MIN_LENGTH} characters`);
 
-  const key = crypto.createHmac('sha256', pw).update('studio-dashboard-session-v1').digest(); // a new password ends every session
-  const issue = () => {
-    const exp = now() + SESSION_MS;
-    return `${exp}.${hmac(key, exp)}`;
-  };
-  const valid = (token) => {
-    const [exp, sig] = String(token || '').split('.');
-    if (!/^\d+$/.test(exp || '') || !sig || Number(exp) < now()) return false;
-    const want = Buffer.from(hmac(key, exp));
+  const key = crypto.createHmac('sha256', pw).update('studio-dashboard-session-v2').digest(); // a new password ends every session
+  // The cookie is "<ends>.<lastUsed>.<signature>": <ends> is fixed at sign-in, <lastUsed> moves on with use.
+  const sign = (exp, seen) => `${exp}.${seen}.${hmac(key, `${exp}.${seen}`)}`;
+  const issue = () => sign(now() + maxMs, now());
+  const parse = (token) => {
+    const [exp, seen, sig, extra] = String(token || '').split('.');
+    if (extra !== undefined || !/^\d+$/.test(exp || '') || !/^\d+$/.test(seen || '') || !sig) return null;
+    const want = Buffer.from(hmac(key, `${exp}.${seen}`));
     const got = Buffer.from(sig);
-    return want.length === got.length && crypto.timingSafeEqual(want, got);
+    if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+    const t = now();
+    if (Number(exp) <= t || (idleMs > 0 && t - Number(seen) >= idleMs)) return null;
+    return { exp: Number(exp), seen: Number(seen) };
   };
   const cookieAttrs = `Path=/; HttpOnly; SameSite=Lax${secureCookies ? '; Secure' : ''}`;
-  const signedIn = (req) => valid(readCookie(req.headers.cookie, COOKIE));
+  const setSession = (res, token, exp) =>
+    res.set('Set-Cookie', `${COOKIE}=${token}; Max-Age=${Math.max(0, Math.floor((exp - now()) / 1000))}; ${cookieAttrs}`);
+  const session = (req) => parse(readCookie(req.headers.cookie, COOKIE));
+  const signedIn = (req) => Boolean(session(req));
 
   const fails = new Map(); // address -> { n, until }
   const locked = (ip) => {
@@ -137,7 +145,7 @@ function createAuth({ password, secureCookies = false, now = Date.now, termsUrl 
       const given = String((req.body && req.body.password) || '');
       if (crypto.timingSafeEqual(sha256(given), sha256(pw))) {
         fails.delete(req.ip);
-        res.set('Set-Cookie', `${COOKIE}=${issue()}; Max-Age=${Math.floor(SESSION_MS / 1000)}; ${cookieAttrs}`);
+        setSession(res, issue(), now() + maxMs);
         return res.redirect(next);
       }
       failed(req.ip);
@@ -153,7 +161,12 @@ function createAuth({ password, secureCookies = false, now = Date.now, termsUrl 
   }
 
   function gate(req, res, next) {
-    if (signedIn(req)) return next();
+    const s = session(req);
+    if (s) {
+      // Real use moves the last-use time on; background polls do not, so an idle open tab still signs out.
+      if (idleMs > 0 && !req.get(POLL_HEADER) && now() - s.seen >= RENEW_MS) setSession(res, sign(s.exp, now()), s.exp);
+      return next();
+    }
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Sign in required' });
     if (req.method === 'GET') return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
     res.status(401).type('text').send('Sign in required');
@@ -162,4 +175,4 @@ function createAuth({ password, secureCookies = false, now = Date.now, termsUrl 
   return { routes, gate, signedIn };
 }
 
-module.exports = { createAuth, safeNext, MIN_LENGTH, COOKIE };
+module.exports = { createAuth, safeNext, MIN_LENGTH, COOKIE, POLL_HEADER };

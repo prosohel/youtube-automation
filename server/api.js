@@ -50,7 +50,18 @@ async function loadStorageConfig(redis) {
   cfg.applySettings(Object.fromEntries(Object.entries(all).filter(([k]) => k === 'storage' || k.startsWith('r2.'))));
 }
 
-function createApp({ redis, queues, password = '', secureCookies = false, termsUrl = '', privacyUrl = '' }) {
+/** SESSION_MAX_HOURS / SESSION_IDLE_MINUTES from the environment; unset or invalid keeps the auth.js default, idle 0 turns it off. */
+function sessionLimits(env) {
+  const num = (v) => (v !== undefined && String(v).trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+  const out = {};
+  const max = num(env.SESSION_MAX_HOURS);
+  if (max) out.maxMs = max * 3600 * 1000;
+  const idle = num(env.SESSION_IDLE_MINUTES);
+  if (idle !== null) out.idleMs = idle * 60 * 1000;
+  return out;
+}
+
+function createApp({ redis, queues, password = '', secureCookies = false, termsUrl = '', privacyUrl = '', maxMs, idleMs }) {
   const app = express();
   // Behind a reverse proxy (Caddy, nginx, Cloudflare) the visitor's address is in X-Forwarded-For: TRUST_PROXY=1 reads it.
   if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
@@ -58,7 +69,7 @@ function createApp({ redis, queues, password = '', secureCookies = false, termsU
   const iconDir = fs.existsSync(path.join(WEB_DIST, ICONS[0])) ? WEB_DIST : WEB_PUBLIC;
   for (const name of ICONS) app.get(`/${name}`, (req, res) => res.sendFile(name, { root: iconDir }));
   // With DASHBOARD_PASSWORD set, only the login page and those icons are reachable without signing in (the OAuth returns need a session too).
-  const auth = createAuth({ password, secureCookies, termsUrl, privacyUrl });
+  const auth = createAuth({ password, secureCookies, termsUrl, privacyUrl, maxMs, idleMs });
   if (auth) {
     auth.routes(app);
     app.use(auth.gate);
@@ -598,6 +609,7 @@ if (require.main === module) {
         secureCookies: /^https:/i.test(PUBLIC_URL),
         termsUrl: process.env.TERMS_URL,
         privacyUrl: process.env.PRIVACY_URL,
+        ...sessionLimits(process.env),
       }).listen(port, host, () => console.log(`Dashboard on ${PUBLIC_URL} (${host}:${port})`));
     })
     .catch((e) => {

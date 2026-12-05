@@ -1,8 +1,11 @@
 /** JSON calls to the Express API. Non-2xx responses throw Error(body.error) with the HTTP code in `status`. */
-async function request(method, path, body) {
+async function request(method, path, body, { background = false } = {}) {
+  const headers = body !== undefined ? { 'Content-Type': 'application/json' } : {};
+  // A background refresh is not use: it must not keep an idle session alive (server/auth.js signs it out).
+  if (background) headers['X-Studio-Poll'] = '1';
   const res = await fetch(path, {
     method,
-    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   // Signed out (or the password changed): back to the login page, and here again afterwards.
@@ -17,6 +20,6 @@ async function request(method, path, body) {
 }
 
 export const api = {
-  get: (path) => request('GET', path),
+  get: (path, opts) => request('GET', path, undefined, opts),
   send: (method, path, body) => request(method, path, body),
 };

@@ -111,8 +111,16 @@ test('a forged, edited or other-password session is refused', async (t) => {
   const { call, login, cookieOf } = await boot(t);
   const real = cookieOf(await login(PASSWORD));
   const [name, value] = real.split('=');
-  const [exp, sig] = value.split('.');
-  for (const bad of [`${name}=${exp}.${'0'.repeat(sig.length)}`, `${name}=${Number(exp) + 1}.${sig}`, `${name}=garbage`, `${name}=`]) {
+  const [exp, seen, sig] = value.split('.');
+  for (const bad of [
+    `${name}=${exp}.${seen}.${'0'.repeat(sig.length)}`,
+    `${name}=${Number(exp) + 1}.${seen}.${sig}`,
+    `${name}=${exp}.${Number(seen) + 1}.${sig}`,
+    `${name}=${exp}.${sig}`,
+    `${name}=${value}.x`,
+    `${name}=garbage`,
+    `${name}=`,
+  ]) {
     assert.equal((await call('/api/thing', { headers: { cookie: bad } })).status, 401, bad);
   }
   // A cookie made for another password does not open this server.
@@ -121,12 +129,53 @@ test('a forged, edited or other-password session is refused', async (t) => {
   assert.equal((await call('/api/thing', { headers: { cookie: foreign } })).status, 401);
 });
 
-test('a session ends after 30 days', async (t) => {
-  const { call, login, cookieOf, tick } = await boot(t);
+test('with the idle limit off, a session ends after 30 days', async (t) => {
+  const { call, login, cookieOf, tick } = await boot(t, { idleMs: 0 });
   const cookie = cookieOf(await login(PASSWORD));
   tick(29 * 24 * 3600 * 1000);
   assert.equal((await call('/api/thing', { headers: { cookie } })).status, 200);
   tick(2 * 24 * 3600 * 1000);
+  assert.equal((await call('/api/thing', { headers: { cookie } })).status, 401);
+});
+
+test('a session ends after an hour without use, and use keeps it going', async (t) => {
+  const { call, login, cookieOf, tick } = await boot(t);
+  let cookie = cookieOf(await login(PASSWORD));
+  for (let i = 0; i < 5; i++) {
+    tick(50 * 60 * 1000);
+    const res = await call('/api/thing', { headers: { cookie } });
+    assert.equal(res.status, 200, `use ${i}`);
+    const renewed = res.headers.get('set-cookie');
+    assert.match(renewed, /HttpOnly/);
+    cookie = cookieOf(res);
+  }
+  tick(61 * 60 * 1000);
+  assert.equal((await call('/api/thing', { headers: { cookie } })).status, 401);
+});
+
+test('background polls do not keep an idle session alive', async (t) => {
+  const { call, login, cookieOf, tick } = await boot(t);
+  const cookie = cookieOf(await login(PASSWORD));
+  for (let i = 0; i < 11; i++) {
+    tick(5 * 60 * 1000);
+    const res = await call('/api/thing', { headers: { cookie, 'X-Studio-Poll': '1' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('set-cookie'), null, 'a poll renews nothing');
+  }
+  tick(6 * 60 * 1000);
+  assert.equal((await call('/api/thing', { headers: { cookie, 'X-Studio-Poll': '1' } })).status, 401);
+});
+
+test('a renewed cookie keeps the end fixed at sign-in', async (t) => {
+  const { call, login, cookieOf, tick } = await boot(t, { maxMs: 3 * 3600 * 1000 });
+  let cookie = cookieOf(await login(PASSWORD));
+  for (let i = 0; i < 3; i++) {
+    tick(55 * 60 * 1000);
+    const res = await call('/api/thing', { headers: { cookie } });
+    assert.equal(res.status, 200);
+    cookie = cookieOf(res);
+  }
+  tick(20 * 60 * 1000); // 3h05 after sign-in, 20 minutes after the last use
   assert.equal((await call('/api/thing', { headers: { cookie } })).status, 401);
 });
 

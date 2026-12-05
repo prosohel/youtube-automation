@@ -16,13 +16,13 @@ export function usePoll(path, ms = 3000) {
   const sent = useRef(0);
   const applied = useRef(0);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (background = false) => {
     if (!path) return;
     const n = ++sent.current;
     // Only the newest answer for the path still on screen may be shown.
     const stale = () => !alive.current || current.current !== path || n < applied.current;
     try {
-      const data = await api.get(path);
+      const data = await api.get(path, { background: background === true });
       if (stale()) return;
       applied.current = n;
       setState({ path, data, error: null });
@@ -37,7 +37,7 @@ export function usePoll(path, ms = 3000) {
     alive.current = true;
     current.current = path;
     reload();
-    const t = setInterval(() => document.visibilityState === 'visible' && reload(), ms);
+    const t = setInterval(() => document.visibilityState === 'visible' && reload(true), ms);
     return () => {
       alive.current = false;
       clearInterval(t);

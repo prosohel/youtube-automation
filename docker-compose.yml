@@ -49,6 +49,9 @@ services:
       PORT: 7000
       # One shared password for the dashboard (8+ characters). Required when PUBLIC_URL is not localhost.
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      # Signed out after this many minutes without use (0 = off), and in any case this many hours after signing in.
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-60}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-720}
       # Your Terms of Service and Privacy Policy pages, linked on the login page (TikTok and Meta app review ask for it).
       TERMS_URL: ${TERMS_URL:-}
       PRIVACY_URL: ${PRIVACY_URL:-}
