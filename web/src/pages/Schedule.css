@@ -119,3 +119,6 @@
 @media (max-width: 640px) {
   .sc-best-bars { --sc-bar-max: 90px; }
 }
+
+/* Video options of a make rule (same layout as the Add a video form) */
+.sc-opts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px; }

@@ -119,7 +119,14 @@ async function processTick(job, { redis, queues, log = () => {} }) {
     const n = rule.count || 1;
     for (let i = 0; i < n; i++) {
       const category = rule.category || (cats.length ? cats[Math.floor(Math.random() * cats.length)] : '');
-      const v = await store.createVideo(redis, { brandId: brand.id, category, platforms: rule.platforms });
+      // The rule's own video options (format, length…) are copied onto each video; the rest follow the brand.
+      let overrides = {};
+      try {
+        overrides = settings.videoOverrides(rule.overrides);
+      } catch {
+        overrides = {}; // a stale rule with a value the schema no longer accepts: the brand's values are used
+      }
+      const v = await store.createVideo(redis, { brandId: brand.id, category, platforms: rule.platforms, overrides });
       await enqueueVideo(queues, v.id);
     }
     log(`Rule ${rule.id}: queued ${n} new video(s)`);

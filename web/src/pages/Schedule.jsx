@@ -3,6 +3,7 @@ import './Schedule.css';
 import { api } from '../api.js';
 import { usePoll } from '../usePoll.js';
 import { ALL, nameLang, useBrands, withBrand } from '../brand.js';
+import { chosenOverrides, VideoOption, videoOptionSpecs } from '../components/VideoOption.jsx';
 import { BrandChip, Chip, contentLang, fmtTime, Icon, ICONS, PlatformBadge, platformName, PLATFORMS, Switch, useToast } from '../components/ui.jsx';
 
 const TIME_ZONES = ['Asia/Dhaka', 'Asia/Kolkata', 'UTC', 'Europe/London', 'America/New_York'];
@@ -43,13 +44,22 @@ function parseCron(cron) {
   return { times, days: m[3] === '*' ? [] : m[3].split(',') };
 }
 
-const blank = { brandId: '', kind: 'publish', platform: 'youtube', mode: 'daily', times: '6:00 pm', days: [], cron: '0 18 * * *', tz: 'Asia/Dhaka', count: 1, category: '', pick: 'oldest', privacy: '', caption: '', release: 'now', adapt: false, enabled: true };
+const blank = { brandId: '', kind: 'publish', platform: 'youtube', mode: 'daily', times: '6:00 pm', days: [], cron: '0 18 * * *', tz: 'Asia/Dhaka', count: 1, category: '', pick: 'oldest', privacy: '', caption: '', release: 'now', adapt: false, overrides: {}, enabled: true };
 
 /**
  * Go-live times for viewers in Bangladesh: lunch, after school/office, and the evening peak. Shorts get four a
  * day (all on the hour: one cron line), long videos one in the evening.
  */
 const BEST_TIMES = { shorts: '1:00 pm, 5:00 pm, 8:00 pm, 10:00 pm', landscape: '7:30 pm' };
+
+/** "Landscape", "8 min", "essay"… for the options a make rule sets itself (the rest follow the brand). */
+function overrideNotes(overrides) {
+  return Object.entries(overrides || {}).map(([k, v]) => {
+    if (k === 'TARGET_MINUTES') return `${v} min`;
+    if (k === 'VIDEO_FORMAT') return v === 'shorts' ? 'Shorts' : 'Landscape';
+    return `${k.toLowerCase().replace(/_/g, ' ')}: ${v}`;
+  });
+}
 
 function describe(rule) {
   const parsed = parseCron(rule.cron);
@@ -58,7 +68,7 @@ function describe(rule) {
   // The time chips and day line of the rule row; a custom cron line has neither and shows the cron itself.
   const times = parsed ? parsed.times.split(', ') : [];
   return rule.kind === 'make'
-    ? { title: `Make ${rule.count} new video${rule.count > 1 ? 's' : ''}`, when, dayNames, times, what: rule.category ? `Category: ${rule.category}` : 'Topics from your categories' }
+    ? { title: `Make ${rule.count} new video${rule.count > 1 ? 's' : ''}`, when, dayNames, times, what: [rule.category ? `Category: ${rule.category}` : 'Topics from your categories', ...overrideNotes(rule.overrides)].join(' · ') }
     : {
         title: platformName(rule.platform),
         when,
@@ -79,6 +89,9 @@ function Editor({ initial, brands, brandName, onSaved, onCancel, setToast }) {
   const categories = (brandPage && brandPage.values.TOPIC_CATEGORIES) || [];
   const lang = contentLang(brandPage && brandPage.values.LANGUAGE);
   const shorts = !brandPage || brandPage.values.VIDEO_FORMAT === 'shorts';
+  const options = videoOptionSpecs(brandPage);
+  const setOverride = (k, v) => setF((o) => ({ ...o, overrides: { ...(o.overrides || {}), [k]: v } }));
+  const chosen = chosenOverrides(f.overrides);
   const bestTimes = () => setF((o) => ({ ...o, mode: 'daily', times: BEST_TIMES[shorts ? 'shorts' : 'landscape'], tz: 'Asia/Dhaka' }));
   // A rule whose brand has been archived keeps showing its brand; saving it is refused by the server.
   const brandOptions = f.brandId && !brands.some((b) => b.id === f.brandId) ? [...brands, { id: f.brandId, name: brandName(f.brandId), active: false }] : brands;
@@ -109,7 +122,7 @@ function Editor({ initial, brands, brandName, onSaved, onCancel, setToast }) {
     e.preventDefault();
     if (built.error) return setToast(built.error);
     const body = { brandId: f.brandId, kind: f.kind, cron: built.cron, tz: f.tz, enabled: f.enabled };
-    if (f.kind === 'make') Object.assign(body, { count: Number(f.count), category: f.category });
+    if (f.kind === 'make') Object.assign(body, { count: Number(f.count), category: f.category, overrides: chosen });
     else {
       const slot = f.platform === 'youtube' && f.release === 'slot';
       Object.assign(body, { platform: f.platform, pick: f.pick, privacy: slot ? undefined : f.privacy || undefined, caption: f.caption, release: slot ? 'slot' : 'now', adapt: slot && Boolean(f.adapt) });
@@ -150,7 +163,7 @@ function Editor({ initial, brands, brandName, onSaved, onCancel, setToast }) {
         <div className="fields">
           <label className="field">
             Brand
-            <select required value={f.brandId} onChange={(e) => setF((o) => ({ ...o, brandId: e.target.value, category: '' }))}>
+            <select required value={f.brandId} onChange={(e) => setF((o) => ({ ...o, brandId: e.target.value, category: '', overrides: {} }))}>
               <option value="" disabled>Choose a brand</option>
               {brandOptions.map((b) => (
                 <option key={b.id} value={b.id} lang={nameLang(b.name)}>{b.name}{b.active ? '' : ' (off)'}</option>
@@ -223,6 +236,28 @@ function Editor({ initial, brands, brandName, onSaved, onCancel, setToast }) {
           </div>
         )}
       </div>
+
+      {f.kind === 'make' && f.brandId && options.length > 0 && (
+        <div className="sc-ed-section subpanel">
+          <div className="stack sc-tight">
+            <span className="field">Video options</span>
+            <span className="hint">
+              Each option starts from the brand's settings. Change any of them here and every video this rule makes uses your choice; the brand's settings stay as they are.
+              {Object.keys(chosen).length > 0 && <> Changed: <strong>{plural(Object.keys(chosen).length, 'option')}</strong>.</>}
+            </span>
+          </div>
+          <div className="sc-opts-grid">
+            {options.map((spec) => (
+              <VideoOption key={spec.key} spec={spec} value={(f.overrides || {})[spec.key] ?? ''} brandValue={brandPage.values[spec.key]} onChange={(v) => setOverride(spec.key, v)} />
+            ))}
+          </div>
+          {Object.keys(chosen).length > 0 && (
+            <div className="inline">
+              <button type="button" className="btn btn-sm" onClick={() => set('overrides', {})}>Use the brand's settings for all</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {f.kind === 'publish' && (
         <div className="fields">
@@ -423,7 +458,7 @@ export default function Schedule() {
   };
   const edit = (rule) => {
     const parsed = parseCron(rule.cron);
-    setEditing({ ...blank, ...rule, release: rule.release || 'now', adapt: Boolean(rule.adapt), privacy: rule.privacy || '', caption: rule.caption || '', category: rule.category || '', ...(parsed ? { mode: parsed.days.length ? 'weekly' : 'daily', ...parsed } : { mode: 'custom' }) });
+    setEditing({ ...blank, ...rule, release: rule.release || 'now', adapt: Boolean(rule.adapt), privacy: rule.privacy || '', caption: rule.caption || '', category: rule.category || '', overrides: { ...(rule.overrides || {}) }, ...(parsed ? { mode: parsed.days.length ? 'weekly' : 'daily', ...parsed } : { mode: 'custom' }) });
   };
 
   const days = useMemo(() => {

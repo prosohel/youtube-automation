@@ -56,6 +56,20 @@ test('settings: secrets go in but never come out; blank keeps; bad input is 400'
   assert.equal((await call('PUT', '/api/settings', { LLM_PROVIDER: 'carrier-pigeon' })).status, 400);
 });
 
+test('rules: a make rule keeps its own video options (format, length…); bad ones are refused', async (t) => {
+  const { call, redis } = await boot(t);
+  const { id: brandId } = await seedBrand(redis);
+  const base = { brandId, kind: 'make', cron: '0 15 * * *', tz: 'Asia/Dhaka', count: 1 };
+  const made = await call('POST', '/api/rules', { ...base, overrides: { VIDEO_FORMAT: 'landscape', TARGET_MINUTES: '7', SCRIPT_MODE: '' } });
+  assert.equal(made.status, 201);
+  assert.deepEqual(made.json.overrides, { VIDEO_FORMAT: 'landscape', TARGET_MINUTES: 7 }); // '' = brand default, dropped
+  assert.equal((await call('POST', '/api/rules', { ...base, overrides: { VIDEO_FORMAT: 'square' } })).status, 400);
+  assert.equal((await call('POST', '/api/rules', { ...base, overrides: { PRIVACY_STATUS: 'public' } })).status, 400);
+  // Back to the brand's settings: an edit without overrides clears them.
+  const cleared = await call('PUT', `/api/rules/${made.json.id}`, { ...base, overrides: {} });
+  assert.equal(cleared.json.overrides, undefined);
+});
+
 test('rules: invalid cron or time zone is rejected with 400; valid rules are scheduled', async (t) => {
   const { call, queues, redis } = await boot(t);
   const { id: brandId } = await seedBrand(redis);

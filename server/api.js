@@ -403,7 +403,17 @@ function createApp({ redis, queues, password = '', secureCookies = false, termsU
       enabled: body.enabled !== false,
       name: body.name ? String(body.name).slice(0, 80) : '',
     };
-    if (rule.kind === 'make') Object.assign(rule, { count: body.count === undefined ? 1 : Number(body.count), category: body.category || '', platforms: body.platforms });
+    if (rule.kind === 'make') {
+      Object.assign(rule, { count: body.count === undefined ? 1 : Number(body.count), category: body.category || '', platforms: body.platforms });
+      // Format, length, script mode… for the videos this rule makes; any left out use the brand's setting.
+      let own;
+      try {
+        own = settings.videoOverrides(body.overrides);
+      } catch (e) {
+        throw bad(e.message);
+      }
+      if (Object.keys(own).length) rule.overrides = own;
+    }
     if (rule.kind === 'publish') {
       Object.assign(rule, { platform: body.platform, pick: body.pick || 'oldest', privacy: body.privacy || undefined, caption: body.caption || '' });
       if (body.release === 'slot') rule.release = 'slot'; // YouTube: upload ahead, go public at the next slot

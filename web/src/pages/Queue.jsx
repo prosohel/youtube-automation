@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { usePoll } from '../usePoll.js';
 import { ALL, nameLang, useBrands, withBrand } from '../brand.js';
+import { VideoOption, videoOptionSpecs } from '../components/VideoOption.jsx';
 import { BrandChip, Chip, contentLang, fmtTime, graphicLabel, Icon, ICONS, isPublished, PlatformBadge, PlatformStatus, PLATFORMS, StageBar, useToast, VideoStatus } from '../components/ui.jsx';
 
 const TABS = [
@@ -12,31 +13,6 @@ const TABS = [
   ['published', 'Published', isPublished],
   ['failed', 'Failed', (v) => v.status === 'failed' || Object.values(v.platforms || {}).some((p) => p.status === 'failed')],
 ];
-
-// The brand settings one video may override from this form; must match VIDEO_OPTION_KEYS in server/settings.js.
-const VIDEO_OPTION_KEYS = ['VIDEO_FORMAT', 'TARGET_MINUTES', 'SCRIPT_MODE', 'QUESTION_SOURCE', 'LANGUAGE', 'DESIGN_MODE', 'THEME', 'THUMB_STYLE', 'VISUALS']; // form order
-const optionName = (spec, v) => (spec.optionLabels && spec.optionLabels[v]) || (v === '' ? 'Claude picks' : v);
-
-/** One per-video override: a select over the setting's options (or a number / text box), with "Brand default" first. */
-function VideoOption({ spec, value, brandValue, onChange }) {
-  const current = brandValue === '' || brandValue === null || brandValue === undefined ? '' : String(brandValue);
-  const label = spec.label.replace(/ \(empty.*\)$/, ''); // "Design theme (empty = Claude picks)" -> "Design theme"; "Video length (min)" stays
-  return (
-    <label className="field">
-      {label}
-      {spec.type === 'enum' ? (
-        <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Brand default ({optionName(spec, current)})</option>
-          {spec.options.filter((o) => o !== '').map((o) => (
-            <option key={o} value={o}>{optionName(spec, o)}</option>
-          ))}
-        </select>
-      ) : (
-        <input type={spec.type === 'number' ? 'number' : 'text'} min={spec.type === 'number' ? 1 : undefined} step={spec.type === 'number' ? 0.5 : undefined} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`Brand default (${current})`} />
-      )}
-    </label>
-  );
-}
 
 // Phone tutorial screenshots (src/tutorial.js): shrunk in the browser so each upload stays small (the API and nginx
 // take ~1 MB bodies), sent one by one to POST /api/screens, then named in order in POST /api/videos.
@@ -136,7 +112,7 @@ function AddVideo({ brands, picked, onAdded, setToast }) {
   const categories = (brandPage && brandPage.values.TOPIC_CATEGORIES) || [];
   const lang = contentLang(brandPage && brandPage.values.LANGUAGE);
   // The brand settings one video may change (the server lists them in the schema as option keys).
-  const options = VIDEO_OPTION_KEYS.map((k) => ((brandPage && brandPage.schema) || []).find((s) => s.key === k)).filter(Boolean);
+  const options = videoOptionSpecs(brandPage);
   const chosenCount = Object.values(overrides).filter((v) => v !== '').length + (prompt.trim() ? 1 : 0);
   const setOverride = (key, value) => setOverrides((o) => ({ ...o, [key]: value }));
   const flip = (id) => setPlatforms((ps) => (ps.includes(id) ? ps.filter((x) => x !== id) : [...ps, id]));

@@ -90,6 +90,20 @@ test('a make tick queues new videos in the rule category', async (t) => {
   assert.equal((await queues.videos.getJobs(['waiting'])).length, 2);
 });
 
+test("a make tick gives each new video the rule's own video options", async (t) => {
+  const { r, ctx } = await setup(t);
+  const brand = await seedBrand(r, { name: 'A' });
+  const rule = await store.saveRule(r, { kind: 'make', brandId: brand.id, cron: '0 2 * * *', tz: 'UTC', count: 2, enabled: true, overrides: { VIDEO_FORMAT: 'landscape', TARGET_MINUTES: 6 } });
+  await processTick({ data: { ruleId: rule.id } }, ctx);
+  const vids = await store.listVideos(r);
+  assert.equal(vids.length, 2);
+  assert.ok(vids.every((v) => v.overrides && v.overrides.VIDEO_FORMAT === 'landscape' && v.overrides.TARGET_MINUTES === 6));
+  // A rule without options leaves the video on the brand's settings.
+  const plain = await store.saveRule(r, { kind: 'make', brandId: brand.id, cron: '0 3 * * *', tz: 'UTC', count: 1, enabled: true });
+  await processTick({ data: { ruleId: plain.id } }, ctx);
+  assert.equal((await store.listVideos(r)).filter((v) => !v.overrides).length, 1);
+});
+
 test('a disabled or deleted rule does nothing', async (t) => {
   const { r, ctx } = await setup(t);
   const brand = await seedBrand(r, { name: 'A' });
