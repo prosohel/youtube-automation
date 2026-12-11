@@ -121,6 +121,52 @@ const SYNTH = {
     }
     return biquad(x, 'hp', 220);
   },
+  /** Two bright metallic pings with a ringing, slightly out-of-tune tail: money, a price, a payment. */
+  coin() {
+    const x = secs(0.7);
+    for (const [f, at] of [[1568, 0], [2093, 0.075]]) {
+      const y = secs(0.6);
+      for (let i = 0; i < y.length; i++) {
+        const t = i / SR;
+        y[i] = (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(2 * Math.PI * f * 2.76 * t) + 0.25 * Math.sin(2 * Math.PI * f * 5.4 * t)) * Math.exp(-t * (at ? 7 : 11));
+      }
+      add(x, y, at, 0.7);
+    }
+    return x;
+  },
+  /** Two short low buzzes: a scam, a risk, something that went wrong. Rounded off so it never grates. */
+  warn() {
+    const x = secs(0.46);
+    for (const at of [0, 0.2]) {
+      const y = secs(0.14);
+      let ph = 0;
+      for (let i = 0; i < y.length; i++) {
+        const t = i / SR;
+        ph += (2 * Math.PI * 150) / SR;
+        y[i] = (2 * (ph / (2 * Math.PI) - Math.floor(ph / (2 * Math.PI) + 0.5))) * Math.min(t / 0.008, 1) * Math.min((0.14 - t) / 0.03, 1);
+      }
+      add(x, biquad(y, 'lp', 1100), at, 0.8);
+    }
+    return x;
+  },
+  /** A rubber stamp landing on paper: a dull thump with a slap of noise. A verdict, a price tag, a rule. */
+  stamp() {
+    const x = secs(0.3);
+    let ph = 0;
+    for (let i = 0; i < x.length; i++) {
+      const t = i / SR;
+      ph += (2 * Math.PI * (60 + 90 * Math.exp(-t * 40))) / SR;
+      x[i] = Math.sin(ph) * Math.exp(-t * 16);
+    }
+    return add(x, env(biquad(noise(0.1, 83), 'bp', 900, 0.8), 0.0008, 70), 0, 0.5);
+  },
+  /** A camera shutter: two crisp mechanical clicks a few hundredths apart. A photo, a screenshot, "look at this". */
+  shutter() {
+    const x = secs(0.28);
+    add(x, env(biquad(noise(0.03, 91), 'bp', 3800, 1.4), 0.0003, 260), 0, 1);
+    add(x, env(biquad(noise(0.04, 92), 'bp', 2400, 1.2), 0.0003, 190), 0.06, 0.8);
+    return add(x, env(biquad(noise(0.05, 93), 'lp', 400), 0.0005, 90), 0, 0.4);
+  },
   /** Four keyboard clicks in a row: the hacker theme's typewriter headline. */
   type() {
     const x = secs(0.5);
