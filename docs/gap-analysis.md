@@ -128,7 +128,14 @@ Researched 2026-11-12 for the repos listed in [repo.md](repo.md). Each repo asse
 - **Effort:** M.
 - **Main risk:** it is built for product promos and assumes Latin type, so Bengali conjuncts need grapheme splitting. Grapheme splitting exists only in [src/graphics.js](../src/graphics.js) (around line 38), not in shared.js. Do not copy its Remotion version. Blur-heavy cards cost CPU.
 
-All 11 repos were found. Three of them (5, 7, 11) were matched from truncated links and could be the wrong repo.
+**12. Manim**: https://github.com/3b1b/manim (beginner fork: https://github.com/ManimCommunity/manim). Added 2026-12-12 from a new video list.
+- **What it is:** a Python engine for programmatic maths animation (draw-on strokes, equation morphs, graphs).
+- **Licence:** MIT.
+- **Verdict:** skip as a dependency; borrow the look. It needs Cairo, Pango and LaTeX, the worker has Python 3.11 and none of them, and its output would not share this pipeline's Bangla fonts, themes or captions. Rebuild the draw-on grammar as a Remotion library graphic (SVG stroke-dash driven by `useCurrentFrame()`, KaTeX for the equations that already exist in `src/remotion/exam/Math.jsx`). See the Manim row in `.claude/skills/remotion-scene-authoring/reference.md`.
+- **Effort:** M for one `mathDraw` graphic. Built 2026-12-12 (curve, formula caption, up to 3 callouts); equation morphs are not built.
+- **Main risk:** KaTeX glyph paths cannot be stroke-drawn, so equation reveals have to be mask or opacity wipes, not true handwriting.
+
+All 11 repos above were found. Three of them (5, 7, 11) were matched from truncated links and could be the wrong repo.
 
 ## Recommended order
 

@@ -59,6 +59,7 @@
 | joeseesun/opus-video-prompts | **no licence** | Ideas only. Paraphrase; never copy. The new ideas there are a flowchart, a zoom-through, a line-art map and a 2D phone UI |
 | Lemo Opuscar | prompts and guides **CC BY-NC 4.0** | A mood board only (Data & Maps, Line Diagrams, Screens). Copying its text into this monetised pipeline is commercial use |
 | Claude Animation Base | MIT | Craft rules (an event in every shot, holds paced for the viewer), the per-path boil idea for Cast.jsx, a brush-wipe transition idea. Do not ship its "Clawd" character |
+| Manim (`github.com/3b1b/manim`, community fork `ManimCommunity/manim`) | MIT | Look only; do not run it (Python, Cairo, LaTeX: none in the worker). Recreate the **draw-on** grammar in Remotion: a stroke that draws itself (`strokeDasharray` / `strokeDashoffset` from `interpolate(frame)`), axes with a curve tracing across them, equation steps that morph by cross-fading aligned KaTeX pieces. Built as the `mathDraw` library graphic on 2026-12-12 (src/remotion/library/MathDraw.jsx; the formula caption is plain text, not KaTeX). Equation morphs are not built; KaTeX already exists in `src/remotion/exam/Math.jsx` |
 | @remotion/sfx (`remotion.media`) | Remotion's terms | Neutral UI sounds only |
 
 Porting rule: write down the *effect* you want, such as "digits roll into place on an odometer", then write the code and the prompt line from scratch in this repo's idiom (`pop`, `interpolate`, `random`, theme tokens). If wording from an NC or unlicensed source made it into a diff, rewrite it.
