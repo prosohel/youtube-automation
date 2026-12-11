@@ -7,6 +7,7 @@ const { loadHistory } = require('./history');
 const { EXAM_TYPES, checkExamVisual } = require('./examVisuals');
 const { STORY_TYPES, checkStoryVisual } = require('./storyVisuals');
 const { DRAMA_TYPES, checkDramaVisual } = require('./dramaVisuals');
+const { DEV_TYPES, checkDevVisual } = require('./devVisuals');
 const { PHONE_TYPES, checkPhoneVisual, afterAction } = require('./phoneVisuals');
 
 const BASIC_TYPES = ['icon', 'stat', 'list', 'compare'];
@@ -232,6 +233,7 @@ function validateVisual(visual, opts, scene) {
   const icon = { type: 'icon', icon: typeof v.icon === 'string' && v.icon ? v.icon : 'Sparkles' };
   if (EXAM_TYPES.includes(v.type)) return (opts && opts.examGraphics && checkExamVisual(v)) || icon;
   if (STORY_TYPES.includes(v.type)) return checkStoryVisual(v) || icon;
+  if (DEV_TYPES.includes(v.type)) return checkDevVisual(v) || icon; // code, terminal, flow: SCRIPT_MODE=dev (src/devVisuals.js)
   if (!LIBRARY_TYPES.includes(v.type) || !(opts && opts.directGraphics)) return icon;
   const checked = CHECK[v.type](v, isBangla(opts.language)) || icon;
   return opts.hero3d === false ? without3d(checked) : checked;

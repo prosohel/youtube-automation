@@ -7,6 +7,7 @@ const { directionPrompt, recentDirection } = require('./direction');
 const { BASIC_TYPES, LIBRARY_TYPES, graphicsPrompt, recentGraphics } = require('./graphics');
 const { STORY_TYPES, storyPrompt } = require('./storyVisuals');
 const { DRAMA_TYPES, dramaPrompt } = require('./dramaVisuals');
+const { DEV_TYPES, devPrompt } = require('./devVisuals');
 const { EMOJI_NAMES } = require('./emoji');
 const { STYLES: THUMB_STYLES, thumbnailPrompt, recentThumbStyles } = require('./thumbnail');
 const speech = require('./speech');
@@ -114,9 +115,15 @@ const SCRIPT_SCHEMA = {
           visual: {
             type: 'object',
             properties: {
-              type: { type: 'string', enum: [...BASIC_TYPES, ...LIBRARY_TYPES, ...STORY_TYPES, ...DRAMA_TYPES] },
+              type: { type: 'string', enum: [...BASIC_TYPES, ...LIBRARY_TYPES, ...STORY_TYPES, ...DRAMA_TYPES, ...DEV_TYPES] },
               // Drama scenes (checked by src/dramaVisuals.js; drama mode only): the shots that cut on the voice.
               shots: { type: 'array', items: DRAMA_SHOT },
+              // Developer scenes (checked by src/devVisuals.js; dev mode only): code, a terminal, a flow of steps.
+              code: { type: 'string' },
+              lang: { type: 'string' },
+              file: { type: 'string' },
+              focus: { type: 'array', items: { type: 'integer' } },
+              lines: { type: 'array', items: { type: 'object', properties: { cmd: { type: 'string' }, out: { type: 'string' }, ok: { type: 'string' }, err: { type: 'string' } } } },
               // Story scenes (checked by src/storyVisuals.js; story mode only).
               character: { type: 'string' },
               skin: { type: 'string' },
@@ -185,6 +192,16 @@ const SCRIPT_SCHEMA = {
   required: ['title', 'kicker', 'description', 'tags', 'scenes', 'style', 'thumbnail'],
 };
 
+/** Dev mode's rules: how a programming / DevOps video is told, short (one idea) or long (build it step by step). */
+const devRules = (c) => {
+  const short = c.format === 'shorts' || Number(c.targetMinutes) <= 2;
+  return `- DEV MODE. This is a programming, software-engineering or DevOps video for developers and people learning to code. Accuracy comes first: every command, flag, file name, config key and API must be real and current. If you are unsure of a detail, leave it out instead of guessing. Never invent versions, benchmarks, error codes or numbers.
+${short ? `  SHORT FORM: teach ONE thing only (a tip, a gotcha, a command, a before/after, a "stop doing X, do Y"). The first sentence is the problem or the surprising result, never a greeting. Show it in 2-4 developer scenes (code, terminal): the broken or slow way, then the fixed way, then one line on why it works. No theory dump, no long setup. End with one short line asking viewers to follow for the next tip.
+` : `  LONG FORM, built so a viewer can follow along: (1) hook: the problem, and what they will have working at the end; (2) the idea in plain words, with a flowDiagram of the parts; (3) build it in small cumulative steps, each step one codeBlock or terminal scene whose narration says what the stressed lines do; (4) run it and show the real output in a terminal scene; (5) the two or three mistakes people make, shown; (6) a short recap, then the subscribe line. One step per scene; never show more than ten lines at once.
+`}  The narration says what the code does in plain spoken words; the code and the commands are on screen, so never read them out symbol by symbol.
+`;
+};
+
 /** Drama mode's story rules (the arc of a family / school drama Short) plus how to cast and shoot each scene. */
 const dramaRules = (language) => `- DRAMA MODE. This video is an original animated drama from everyday Bangladeshi life (a student and the family, friends, coaching, exams, a job, a marriage, money at home), told by a narrator in short spoken sentences, like the animated drama Shorts that hold viewers to the end:
   1. Hook (first 1-2 scenes, under 8 seconds): open on the painful or shocking RESULT first (a result list without the name, a fight, a phone call, tears), with a line of dialogue.
@@ -241,11 +258,12 @@ async function writeScript(topic) {
   const drama = cfg.scriptMode === 'drama';
   const story = cfg.scriptMode === 'story' || drama; // drama is a story told in quick cuts: same rules for emoji, B-roll and graphics
   const essay = cfg.scriptMode === 'essay';
+  const dev = cfg.scriptMode === 'dev'; // programming / DevOps: code, terminal and flow scenes (src/devVisuals.js)
   const recent = recentThemes();
   const direction = directionPrompt(cfg, recentDirection());
   const graphics = graphicsPrompt(cfg, recentGraphics());
   // Our own AI clips in ./footage; a scene only gets one if its keywords share 2+ words with the clip name
-  const library = cfg.visuals === 'motion' || story ? [] : listLocalClips();
+  const library = cfg.visuals === 'motion' || story || dev ? [] : listLocalClips();
   const prompt = `Write a YouTube video script.
 
 Topic: ${topic.topic}
@@ -260,7 +278,7 @@ Rules:
 ${drama ? '- Tell the story; the last scene ends on its final beat, then one short line asking viewers to follow for the next story.' : '- Start with the hook, deliver real value, end with a one-line call to action to subscribe.'}
 ${drama ? '- The story is fiction: original characters and events. Never retell a film, show or book, never use a real title or a real person\'s name.' : '- Only state facts you are confident are true. Do not invent statistics, quotes or studies.'}
 - Split into ${sceneCount} scenes. Each scene is 1-3 sentences of narration.
-${ownerInstructions(cfg)}${essay ? `- ESSAY MODE. This is a long explainer that argues ONE thesis, like a written essay read aloud:
+${ownerInstructions(cfg)}${dev ? devRules(cfg) : ''}${essay ? `- ESSAY MODE. This is a long explainer that argues ONE thesis, like a written essay read aloud:
   1. Hook (1-2 scenes): a concrete scene, number or question that makes the thesis urgent, then the thesis in one sentence.
   2. Three to five numbered chapters. Each chapter opens with a full-screen chapter card and makes one point with evidence: a real example, a mechanism ("here is how this actually works"), a number only if you are sure of it, or a comparison. Name real companies, tools and places when you are confident.
   3. One counterpoint chapter ("but isn't it true that..."), answered honestly.
@@ -279,17 +297,17 @@ ${storyPrompt(cfg.language)}
   - {"type":"stat","value":"70%","label":"short caption"}: ONLY when that scene's narration itself states a number or percentage. Never invent figures.
   - {"type":"list","items":["...","...","..."]}: 2-4 short points (max 4 words each) the narration lists.
   - {"type":"compare","left":{"title":"...","points":["..."]},"right":{"title":"...","points":["..."]}}: when the scene contrasts two things (max 3 short points each).
-${graphics ? `${graphics}\n` : ''}  All visual text must be in ${cfg.language}. The final call-to-action scene uses the icon "Bell".
+${graphics ? `${graphics}\n` : ''}${dev ? `${devPrompt()}\n` : ''}  All visual text must be in ${cfg.language}. The final call-to-action scene uses the icon "Bell".
 ${essay ? `  - {"type":"chapter","kind":"dark","text":"১. অধ্যায়ের নাম","sub":"এক লাইনে দাবি"}: a full-screen chapter card (text max 48, sub max 40). Use kind "title" for the thesis near the start, kind "dark" with a number for each chapter, kind "book" to quote a source by name. Prefer figures, phoneApps, wireframe, orgTree, priceTag, iconGrid and bars over plain icons: this is an illustrated essay.
 ` : ''}
 `}${story ? '' : `- Optionally give an "emoji": an animated sticker that pops in to add emotion. Use it on about 60% of scenes (the hook, surprises, warnings, wins), never the same emoji on two scenes in a row. It must be exactly one of: ${EMOJI_NAMES}. Omit it when nothing fits.
-`}${cfg.visuals === 'mixed' && !story ? `- B-roll: stock video clips are mixed in with the animated graphics. Set "broll": true on about 40% of scenes: the ones about real-world things a camera can show (people, work, phones, cities, devices). Use "broll": false for scenes that rely on a ${cfg.directGraphics ? 'stat, list, comparison or data graphic (bigNumber, bars, line, donut, timeline)' : 'stat, list or comparison graphic'}, and for the first and last scene. Never put two B-roll scenes in a row. On B-roll scenes give 2-3 "keywords": concrete, visual, English stock-footage search terms (e.g. "person typing laptop", "city traffic aerial"); avoid abstract words. The "visual" is still required (it is the fallback if no clip is found).
-` : cfg.visuals === 'footage' && !story ? '- For each scene set "broll": true and give 2-3 "keywords": concrete, visual, English stock-footage search terms (e.g. "person typing laptop"). Avoid abstract words.\n' : ''}${library.length ? `- Our own B-roll library (looks better than stock footage, so prefer it whenever it fits). One clip per line:
+`}${cfg.visuals === 'mixed' && !story && !dev ? `- B-roll: stock video clips are mixed in with the animated graphics. Set "broll": true on about 40% of scenes: the ones about real-world things a camera can show (people, work, phones, cities, devices). Use "broll": false for scenes that rely on a ${cfg.directGraphics ? 'stat, list, comparison or data graphic (bigNumber, bars, line, donut, timeline)' : 'stat, list or comparison graphic'}, and for the first and last scene. Never put two B-roll scenes in a row. On B-roll scenes give 2-3 "keywords": concrete, visual, English stock-footage search terms (e.g. "person typing laptop", "city traffic aerial"); avoid abstract words. The "visual" is still required (it is the fallback if no clip is found).
+` : cfg.visuals === 'footage' && !story && !dev ? '- For each scene set "broll": true and give 2-3 "keywords": concrete, visual, English stock-footage search terms (e.g. "person typing laptop"). Avoid abstract words.\n' : ''}${library.length ? `- Our own B-roll library (looks better than stock footage, so prefer it whenever it fits). One clip per line:
 ${library.map((c) => `  - ${c}`).join('\n')}
   When a B-roll scene's subject fits one of these clips, make its FIRST keyword 2-4 words copied exactly from that clip's line (e.g. "humanoid robot face"), so that clip is chosen. A scene that fits a library clip may be a B-roll scene even when its subject is abstract (AI, privacy, security, job loss). Use each library clip at most once per video. Scenes that fit none of them still get normal stock-footage keywords.
 ` : ''}${direction ? `${direction}\n` : ''}
 Visual style of this video ("style"):
-- theme: pick the design that best fits this topic's mood.${essay ? ' For an essay prefer ledger, ledger-green, minimal or vox-paper (calm, one idea per frame).' : ''} One of:
+- theme: pick the design that best fits this topic's mood.${essay ? ' For an essay prefer ledger, ledger-green, minimal or vox-paper (calm, one idea per frame).' : ''}${dev ? ' For a developer video prefer a dark theme: hacker, neon, glass or news.' : ''} One of:
 ${themeMenu()}
 ${recent.length ? `  Do NOT pick these, they were used in the last videos: ${recent.join(', ')}.
 ` : ''}- energy: "calm" (serious, elegant), "normal", or "high" (exciting, shocking, fast).
@@ -332,4 +350,4 @@ function scriptShortfall(actualWords, askedWords) {
   return Math.round((1 - actualWords / askedWords) * 100);
 }
 
-module.exports = { writeScript, lengthPlan, minutesLabel, SCRIPT_SCHEMA, scriptTimeoutSec, scriptShortfall, ownerInstructions };
+module.exports = { writeScript, devRules, lengthPlan, minutesLabel, SCRIPT_SCHEMA, scriptTimeoutSec, scriptShortfall, ownerInstructions };

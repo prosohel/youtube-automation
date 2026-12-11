@@ -144,7 +144,21 @@ const limb = (a, b, c, from = 0, bend = 0.4) => {
   return `M ${s0[0]} ${s0[1]} L ${p1[0]} ${p1[1]} Q ${b[0]} ${b[1]} ${p2[0]} ${p2[1]} L ${c[0]} ${c[1]}`;
 };
 
-const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false }) => {
+// The hand, in its own frame: the wrist at the origin and the fingers pointing down (+y). A palm that narrows to the
+// wrist and ends in a rounded fingertip edge, three finger lines, and a thumb on the side that faces the body.
+const PALM = 'M -10 -6 C -16 6 -17 22 -16 38 Q -15 52 -7 56 Q 0 59 7 56 Q 15 52 16 38 C 17 22 16 6 10 -6 Z';
+const Hand = ({ tone, inner }) => {
+  const ln = useLn();
+  return (
+    <g>
+      <ellipse cx={inner * 14} cy={17} rx={6.5} ry={14} transform={`rotate(${inner * -18} ${inner * 14} 17)`} fill={tone} {...ln} />
+      <path d={PALM} fill={tone} {...ln} />
+      <path d="M -5.5 47 L -5.5 57 M 0 48 L 0 59 M 5.5 47 L 5.5 57" fill="none" stroke={OUT} strokeWidth={2.2} strokeLinecap="round" opacity={0.75} />
+    </g>
+  );
+};
+
+const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false, side = 'l' }) => {
   const ln = useLn();
   const sw = ln.strokeWidth;
   const [a0, b, c] = pts;
@@ -168,10 +182,9 @@ const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false }) => {
       <path d={skin} fill="none" stroke={tone} strokeWidth={w * 0.72} strokeLinecap="round" strokeLinejoin="round" />
       <path d={cloth_} fill="none" stroke={cloth} strokeWidth={w} strokeLinecap="butt" strokeLinejoin="round" />
       <path d={`M ${e[0] - px * half} ${e[1] - py * half} L ${e[0] + px * half} ${e[1] + py * half}`} stroke={OUT} strokeWidth={sw} strokeLinecap="round" />
-      {/* the hand: a palm along the forearm and a thumb */}
+      {/* the hand: its long axis follows the forearm, the thumb faces the body (the viewer's left arm's thumb is on its right) */}
       <g transform={`translate(${c[0]} ${c[1]}) rotate(${ang})`}>
-        <ellipse cx={-w * 0.3} cy={w * 0.1} rx={w * 0.17} ry={w * 0.3} fill={tone} {...ln} strokeWidth={4} />
-        <ellipse cx={0} cy={w * 0.18} rx={w * 0.41} ry={w * 0.52} fill={tone} {...ln} />
+        <Hand tone={tone} inner={side === 'l' ? 1 : -1} />
       </g>
       {thumb ? <rect x={c[0] - 7} y={c[1] - w * 0.95} width={14} height={w * 0.6} rx={7} fill={tone} {...ln} strokeWidth={3} /> : null}
     </g>
@@ -730,14 +743,14 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
 
   const armsAndHeld = (
     <g>
-      <Arm pts={arms[0]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} />
+      <Arm pts={arms[0]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} side="l" />
       {wear === 'saree' ? <g clipPath={sit ? 'url(#drama-sit-clip)' : undefined}><Pallu cloth={cloth} /></g> : null}
       {holdWhat ? (
         <g transform={pose === 'phone' ? 'translate(262 204) rotate(-12)' : 'translate(200 470)'}>
           <Held what={holdWhat} accent={accent} />
         </g>
       ) : null}
-      <Arm pts={arms[1]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} thumb={pose === 'thumbs'} />
+      <Arm pts={arms[1]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} side="r" thumb={pose === 'thumbs'} />
     </g>
   );
 

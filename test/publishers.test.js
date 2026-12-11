@@ -301,6 +301,52 @@ test('youtube: a thumbnail not yet known is retried; a refusal says why and neve
   assert.ok(notes.some((l) => /Thumbnail NOT set: .*youtube\.com\/verify/.test(l)));
 });
 
+test('youtube: a Short waits until YouTube has processed it before the thumbnail; a long video does not wait', async (t) => {
+  const google = fakeGoogle(t);
+  assert.ok(google);
+  const auth = { credentials: { refresh_token: 'x' } };
+  const yt = require('googleapis').google;
+  const make = yt.youtube;
+  t.after(() => { yt.youtube = make; });
+  const run = async (statuses, opts) => {
+    const events = [];
+    let polls = 0;
+    yt.youtube = (o) => {
+      const api = make(o);
+      api.videos.list = async () => {
+        events.push('poll');
+        const status = statuses[Math.min(polls++, statuses.length - 1)];
+        if (status instanceof Error) throw status;
+        return { data: { items: [{ processingDetails: { processingStatus: status } }] } };
+      };
+      api.thumbnails.set = async () => { events.push('thumbnail'); return {}; };
+      return api;
+    };
+    const notes = [];
+    await uploadVideo({ videoFile: file, thumbFile, title: 'T', description: 'd', tags: [], auth, note: (l) => notes.push(l), processPollMs: 0, thumbRetryMs: [0], ...opts });
+    return { events, notes };
+  };
+
+  const short = await run(['processing', 'processing', 'succeeded'], { isShort: true });
+  assert.deepEqual(short.events, ['poll', 'poll', 'poll', 'thumbnail'], 'the thumbnail comes after "succeeded"');
+  assert.ok(short.notes.includes('YouTube finished processing the Short'));
+  assert.ok(short.notes.includes('Thumbnail set on YouTube'));
+
+  const long = await run(['processing'], { isShort: false });
+  assert.deepEqual(long.events, ['thumbnail'], 'a long video is not waited for');
+
+  const never = await run(['processing'], { isShort: true, processWaitMs: 5 });
+  assert.equal(never.events.at(-1), 'thumbnail', 'still processing at the limit: set anyway');
+  assert.ok(never.notes.some((l) => /still processing/.test(l)));
+
+  const denied = await run([Object.assign(new Error('insufficientPermissions'), { code: 403 })], { isShort: true });
+  assert.deepEqual(denied.events, ['poll', 'thumbnail'], 'a check that cannot be made never blocks the thumbnail');
+  assert.ok(denied.notes.some((l) => /Could not check/.test(l)));
+
+  const failed = await run(['failed'], { isShort: true });
+  assert.deepEqual(failed.events, ['poll', 'thumbnail']);
+});
+
 test('an API error names the platform and the API message, never the token', async () => {
   const fetch = fakeFetch([[/video_reels/, 400, { error: { message: 'Invalid OAuth access token', code: 190 } }]]);
   const err = await getPublisher('facebook')

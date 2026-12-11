@@ -9,6 +9,7 @@ import { EXAM_FULL_CARD, EXAM_RENDERED, ExamVisual } from './exam';
 import { STORY_RENDERED, StoryVisual } from './Cast';
 import { DRAMA_RENDERED, DramaVisual } from './drama';
 import { PHONE_RENDERED, PhoneVisual } from './phone';
+import { DEV_RENDERED, DevVisual } from './dev';
 import { ReelVisual } from './Reel';
 import CUSTOM from 'custom-scenes'; // this video's bespoke scenes (src/design.js), or {} (customEmpty.js)
 import { Guard } from './Guard';
@@ -314,6 +315,14 @@ const StockVisual = ({ visual, accent, isShort, voiceFrames, frames, narration, 
     return (
       <Stage isShort={isShort} tall>
         <StoryVisual visual={v} accent={accent} isShort={isShort} start={START} voiceFrames={voiceFrames} />
+      </Stage>
+    );
+  }
+  if (DEV_RENDERED.includes(v.type)) {
+    // Code, terminal and flow scenes (src/remotion/dev): their own dark editor look in every theme.
+    return (
+      <Stage isShort={isShort}>
+        <DevVisual visual={v} accent={accent} isShort={isShort} start={START} />
       </Stage>
     );
   }

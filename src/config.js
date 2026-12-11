@@ -101,6 +101,7 @@ const cfg = (module.exports = {
   targetMinutes: Number(process.env.TARGET_MINUTES || 3),
   // 'idea' (default) = tips/explainer scripts; 'story' = a cartoon parable with a lesson (theme vox-story);
   // 'essay' = a chaptered argument with chapter cards, for 5-10 minute landscape explainers
+  // 'dev' = programming / DevOps videos with code, terminal and flow scenes (src/devVisuals.js)
   scriptMode: (process.env.SCRIPT_MODE || 'idea').toLowerCase(),
   // 'library' (default) = visuals from the built-in graphic library; 'instant' = Claude Code also designs bespoke
   // Remotion scene components for this video (src/design.js), each falling back to the library visual if it fails

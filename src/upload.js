@@ -58,6 +58,37 @@ const youtubeTitle = (title, isShort = cfg.format === 'shorts') => {
 const THUMB_MAX = 2 * 1024 * 1024;
 const THUMB_RETRY_MS = [5000, 15000, 30000];
 
+// A Short's custom thumbnail is only applied once YouTube has finished processing the video: Google's reference for
+// thumbnails.set says a call made earlier "might not be applied to the Short" even though it answers success. So a Short
+// waits for processingDetails.processingStatus = succeeded (a read-only check, 1 quota unit a poll) before the thumbnail.
+const PROCESS_WAIT_MS = 5 * 60 * 1000;
+const PROCESS_POLL_MS = 6000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Wait until YouTube has processed the video. Never throws; false when it could not be confirmed (the caller carries on). */
+async function waitForProcessing(youtube, videoId, note, waitMs, pollMs) {
+  const end = Date.now() + waitMs;
+  for (;;) {
+    try {
+      const r = await youtube.videos.list({ part: ['processingDetails'], id: [videoId] });
+      const status = r && r.data && r.data.items && r.data.items[0] && r.data.items[0].processingDetails && r.data.items[0].processingDetails.processingStatus;
+      if (status === 'succeeded') return true;
+      if (status === 'failed' || status === 'terminated') {
+        note(`YouTube processing ${status}: the thumbnail is set anyway`);
+        return false;
+      }
+    } catch (e) {
+      note(`Could not check YouTube's processing (${e.message}): the thumbnail is set now`);
+      return false;
+    }
+    if (Date.now() + pollMs > end) {
+      note(`YouTube was still processing the video after ${Math.round(waitMs / 60000)} min: the thumbnail is set anyway`);
+      return false;
+    }
+    await sleep(pollMs);
+  }
+}
+
 /** Why a thumbnail was refused, in words that say what to do. */
 function thumbReason(e) {
   const status = Number(e.status || e.code);
@@ -128,6 +159,8 @@ async function uploadVideo({
   publishAt = null,
   note = log, // where upload notes go; the dashboard passes its job log so a failed thumbnail is seen
   thumbRetryMs = THUMB_RETRY_MS,
+  processWaitMs = PROCESS_WAIT_MS,
+  processPollMs = PROCESS_POLL_MS,
 }) {
   const youtube = google.youtube({ version: 'v3', auth });
   if (publishAt) privacy = 'private'; // YouTube only takes publishAt on a private video
@@ -173,7 +206,11 @@ async function uploadVideo({
   log(`Uploaded: https://youtu.be/${id} (${publishAt ? `private, goes public ${publishAt}` : privacy})`);
 
   // Custom thumbnails need a phone-verified channel; do not fail the run if rejected.
-  if (thumbFile) await setThumbnail(youtube, id, thumbFile, note, thumbRetryMs);
+  if (thumbFile) {
+    // A Short: only after YouTube has processed it, or the thumbnail may be accepted and then not applied.
+    if (isShort && (await waitForProcessing(youtube, id, note, processWaitMs, processPollMs))) note('YouTube finished processing the Short');
+    await setThumbnail(youtube, id, thumbFile, note, thumbRetryMs);
+  }
   if (playlist) {
     try {
       await addToPlaylist(youtube, id, playlist);
@@ -186,4 +223,4 @@ async function uploadVideo({
   return `https://youtu.be/${id}`;
 }
 
-module.exports = { uploadVideo, youtubeTitle, ytSafe, languageCode, addToPlaylist };
+module.exports = { waitForProcessing, uploadVideo, youtubeTitle, ytSafe, languageCode, addToPlaylist };

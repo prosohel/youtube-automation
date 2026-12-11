@@ -34,8 +34,8 @@ test('auto is a Script mode option with a readable label', () => {
 });
 
 test('essay is only offered to a video of 5 minutes or more', async () => {
-  assert.deepEqual(M.allowedModes(3), ['idea', 'story', 'drama']);
-  assert.deepEqual(M.allowedModes(7), ['idea', 'story', 'drama', 'essay']);
+  assert.deepEqual(M.allowedModes(3), ['idea', 'story', 'drama', 'dev']);
+  assert.deepEqual(M.allowedModes(7), ['idea', 'story', 'drama', 'essay', 'dev']);
   await withCfg({ targetMinutes: 3 }, async () => {
     const out = await M.pickScriptMode({}, { ask: async () => ({ mode: 'essay', why: 'x' }), phone: async () => null });
     assert.equal(out, 'idea', 'a 3-minute video cannot be an essay');
@@ -43,7 +43,7 @@ test('essay is only offered to a video of 5 minutes or more', async () => {
 });
 
 test('tutorial is offered only while a phone is connected', async () => {
-  assert.deepEqual(M.allowedModes(3, true), ['idea', 'story', 'drama', 'tutorial']);
+  assert.deepEqual(M.allowedModes(3, true), ['idea', 'story', 'drama', 'dev', 'tutorial']);
   const ask = async () => ({ mode: 'tutorial', why: 'a phone how-to' });
   assert.equal(await M.pickScriptMode({}, { ask, phone: async () => 'emulator-5554' }), 'tutorial');
   assert.equal(await M.pickScriptMode({}, { ask, phone: async () => null }), 'idea', 'no phone: not allowed');

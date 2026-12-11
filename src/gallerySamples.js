@@ -28,6 +28,10 @@ module.exports = [
   { name: 'phoneApps', visual: { type: 'phoneApps', apps: ['ক্যানভা', 'ক্লড', 'চ্যাটজিপিটি', 'ফিগমা'], label: 'একটা ফোনেই পুরো ডিজাইন স্টুডিও, কোনো ল্যাপটপ ছাড়াই' } },
   { name: 'wireframe', visual: { type: 'wireframe', title: 'নিজের পোর্টফোলিও সাইট: কাজ, দাম আর যোগাযোগ', url: 'sohel-design.com', button: 'অর্ডার করুন' } },
   { name: 'orgTree', visual: { type: 'orgTree', root: 'ফ্রিল্যান্স আয়ের উৎস', children: ['ডিজাইন ক্লায়েন্ট', 'নিজের টেমপ্লেট', 'ইউটিউব', 'কোর্স বিক্রি'] } },
+  // Developer scenes (src/devVisuals.js), worst case: ten lines of forty-four characters, eight terminal lines, six steps.
+  { name: 'codeBlock', visual: { type: 'codeBlock', lang: 'js', file: 'server.js', focus: [3, 4], label: 'একটা রুট আর তার উত্তর', code: ['const express = require("express");', 'const app = express();', 'app.get("/api/users/:id", async (req, res) => {', '  const user = await db.find(req.params.id);', '  if (!user) return res.status(404).end();', '  res.json(user);', '});', '', '// listen on the port from the environment', 'app.listen(process.env.PORT || 3000);'].join('\n') } },
+  { name: 'terminal', visual: { type: 'terminal', file: 'bash - ~/app', label: 'ইমেজ বানিয়ে চালানো', lines: [{ cmd: 'docker build -t my-app:1.0 .' }, { out: '[+] Building 14.2s (9/9) FINISHED' }, { out: ' => naming to docker.io/library/my-app:1.0' }, { cmd: 'docker run -d -p 3000:3000 my-app:1.0' }, { out: '9f3c1b7e2a64d0c58b11' }, { cmd: 'curl localhost:3000/health' }, { ok: '{"status":"ok"}' }, { err: 'warning: image runs as root' }] } },
+  { name: 'flowDiagram', visual: { type: 'flowDiagram', items: ['Git push', 'Build image', 'Run tests', 'Push registry', 'Deploy', 'Monitor'], highlight: 2, label: 'সিআই সিডি পাইপলাইন' } },
   { name: 'priceTag', visual: { type: 'priceTag', value: '$১০,০০০', label: 'একটা ওয়েবসাইট প্রজেক্টের দাম, যেটা এখন এআই দিয়ে এক দিনে হয়' } },
   { name: 'iconGrid', visual: { type: 'iconGrid', cards: [{ icon: 'Stethoscope', label: 'লোকাল ডেন্টিস্ট' }, { icon: 'Scale', label: 'ছোট ল ফার্ম' }, { icon: 'Home', label: 'রিয়েল এস্টেট এজেন্সি' }, { icon: 'Wrench', label: 'প্লাম্বার' }] } },
   {

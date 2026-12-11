@@ -1,7 +1,7 @@
 // SCRIPT_MODE=auto: Claude picks the script mode of each video, the way it picks the topic.
 //
 // One small call before the topic is found (or after it, when the owner typed the topic). It chooses between the modes
-// that need nothing but a script (idea, story, drama, essay) and, when the Android emulator / phone is connected right
+// that need nothing but a script (idea, story, drama, essay, dev) and, when the Android emulator / phone is connected right
 // now (src/emulator.js availablePhone), tutorial: Claude then records the how-to on it. Without a phone (the VPS)
 // tutorial is not offered, so a video never fails for a missing phone. Whatever Claude answers (or when the call fails) ends as a valid mode, and the
 // pipeline saves the pick on the video so a Retry or a Redo keeps the same mode.
@@ -9,7 +9,7 @@
 const cfg = require('./config');
 const { log } = require('./util');
 
-const MODES = ['idea', 'story', 'drama', 'essay', 'tutorial'];
+const MODES = ['idea', 'story', 'drama', 'essay', 'dev', 'tutorial'];
 const FALLBACK = 'idea';
 
 const MODE_HELP = {
@@ -17,6 +17,7 @@ const MODE_HELP = {
   story: 'a cartoon parable with one lesson, one main character',
   drama: 'an animated Bangla family / school / exam / job drama in quick cuts, with phone chats and results',
   essay: 'a chaptered argument with a thesis and a counterpoint, only for videos of 5 minutes or more',
+  dev: 'a programming / software / DevOps / cloud / security video that shows real code, a terminal and flow diagrams: a Short teaches one tip, a long video builds something step by step; the right pick for any developer niche or topic',
   tutorial: 'a tap-by-tap Android how-to: Claude does it on a real phone in the stock Settings app or Chrome (at most 6 taps, no sign-in, no personal data, no purchase) and the video shows each tap',
 };
 
