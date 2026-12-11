@@ -27,6 +27,8 @@ async function main() {
 
   // 1. Topic
   let topic;
+  // SCRIPT_MODE=auto: Claude picks the mode first (from the topic when one is given), then the topic is found in that mode.
+  if (cfg.scriptMode === 'auto') cfg.scriptMode = await require('./scriptMode').pickScriptMode({ topic: args.topic || '' });
   if (args.topic) {
     topic = { topic: args.topic, angle: 'practical and clear', hook: '', searchQuery: args.topic };
   } else {
@@ -38,7 +40,8 @@ async function main() {
 
   // 2. Script
   log('Writing script...');
-  const script = validateVisuals(await writeScript(topic), cfg);
+  let script = validateVisuals(await writeScript(topic), cfg);
+  if (cfg.scriptMode === 'drama' && cfg.dramaAssets) script = await require('./dramaAssets').withAssets(script); // soft-fails
   const slug = `${localDate()}-${slugify(script.title)}`;
   const workDir = path.join(cfg.OUT_DIR, 'work', slug);
   ensureDir(workDir);

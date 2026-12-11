@@ -29,6 +29,8 @@ const LIMIT = {
 const MAX_SHOTS = 4;
 const MAX_CAST = 10;
 
+const { checkItems } = require('./dramaAssets');
+
 let clipFn = null;
 /** Grapheme-safe clip (src/graphics.js; required lazily, graphics.js requires this file). */
 const clip = (v, max) => {
@@ -101,6 +103,8 @@ const SHOT = {
     if (say) out.say = say;
     if (bool(s.night)) out.night = true;
     if (bool(s.tag) && out.a.name) out.tag = true;
+    const items = checkItems(s.items); // scenery Claude drew for this story (src/dramaAssets.js)
+    if (items.length) out.items = items;
     return out;
   },
   two(s, cast) {
@@ -115,6 +119,8 @@ const SHOT = {
     }
     if (bool(s.night)) out.night = true;
     if (bool(s.tag)) out.tag = true;
+    const items = checkItems(s.items);
+    if (items.length) out.items = items;
     return out;
   },
   chat(s, cast) {

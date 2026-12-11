@@ -35,6 +35,11 @@ const GREY = '#cfcac2';
 const INK = '#2a1d18';
 const LIP = '#b4564f';
 const BLUSH = 'rgba(235,110,110,0.28)';
+// One warm dark-brown outline on every silhouette shape (head, hair, garment, arms, hands, feet); decoration stays unstroked.
+const OUT = '#5a3524';
+const SW = 5; // the outline's width in person units; a shot passes `ink` so it keeps the same width on screen at any crop
+const InkContext = React.createContext(SW);
+const useLn = () => ({ stroke: OUT, strokeWidth: React.useContext(InkContext), strokeLinejoin: 'round' });
 
 const FEMALE = ['girl', 'woman', 'mother', 'grandma', 'hijabi'];
 // What people can wear (src/dramaVisuals.js OUTFITS keeps the same list).
@@ -65,38 +70,110 @@ const ARMS = {
   walk: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [300, 440], [288, 560]]], // swung by the frame in armsAt
 };
 
+const UPPER = 128; // shoulder -> elbow
+const FORE = 124; // elbow -> wrist: an arm keeps these two lengths in every pose and frame
+
+/**
+ * A real two-bone arm: the shoulder and the hand are given, the elbow is solved so both bones keep their length.
+ * The elbow bends to the same side as the pose table's elbow; a hand out of reach is pulled in to full stretch.
+ */
+function rig(pose, hand) {
+  const [a, b0] = pose;
+  const dx = hand[0] - a[0];
+  const dy = hand[1] - a[1];
+  const d0 = Math.hypot(dx, dy) || 1;
+  const d = Math.min(UPPER + FORE - 1, Math.max(Math.abs(UPPER - FORE) + 1, d0));
+  const base = Math.atan2(dy, dx);
+  const al = Math.acos(Math.max(-1, Math.min(1, (UPPER * UPPER + d * d - FORE * FORE) / (2 * UPPER * d))));
+  const side = dx * (b0[1] - a[1]) - dy * (b0[0] - a[0]) >= 0 ? 1 : -1; // which side the table's elbow is on
+  const ang = base + side * al;
+  return [a, [a[0] + UPPER * Math.cos(ang), a[1] + UPPER * Math.sin(ang)], [a[0] + (dx / d0) * d, a[1] + (dy / d0) * d]];
+}
+
+/**
+ * How a hand moves in this pose: waving swings the wrist, and a person who is talking lifts a hand now and then, beat
+ * by beat (which beat and which hand follow the seed, so two people never gesture in step). Returns [leftDx, leftDy, rightDx, rightDy].
+ */
+function handMotion(pose, t, talking, seed) {
+  if (pose === 'wave') return [0, 0, Math.sin(t / 3) * 34, Math.cos(t / 3) * 8];
+  if (!talking || (pose !== 'stand' && pose !== 'point')) return [0, 0, 0, 0];
+  const beat = 16;
+  const k = Math.floor(t / beat);
+  const ph = Math.sin(Math.PI * ((t % beat) / beat)); // 0 -> 1 -> 0 over the beat: the hand rises and settles
+  const r = random(`gest-${seed}-${k}`);
+  if (pose === 'point') return [0, 0, ph * 14, -ph * 22];
+  if (r < 0.3) return [0, 0, 0, 0];
+  if (r < 0.7) return [0, 0, ph * 42, -ph * 120]; // the right hand lifts out to the side
+  if (r < 0.85) return [-ph * 40, -ph * 110, 0, 0]; // the left one
+  return [-ph * 30, -ph * 90, ph * 30, -ph * 90]; // both, for emphasis
+}
+
 /** The pose's arms for this frame: walking swings them, clapping brings the hands together and apart. */
-function armsAt(pose, t) {
+function armsAt(pose, t, talking = false, seed = 1) {
+  let table;
   if (pose === 'walk') {
     const sw = Math.sin(t / 5);
-    return [
+    table = [
       [[122, 312], [108 + sw * 22, 440], [116 + sw * 48, 556]],
       [[278, 312], [292 - sw * 22, 440], [284 - sw * 48, 556]],
     ];
-  }
-  if (pose === 'clap') {
+  } else if (pose === 'clap') {
     const k = Math.abs(Math.sin(t / 3)) * 20;
-    return [
+    table = [
       [[122, 312], [118, 440], [192 - k, 392]],
       [[278, 312], [282, 440], [208 + k, 392]],
     ];
+  } else {
+    table = ARMS[pose] || ARMS.stand;
   }
-  return ARMS[pose] || ARMS.stand;
+  const m = handMotion(pose, t, talking, seed);
+  return [
+    rig(table[0], [table[0][2][0] + m[0], table[0][2][1] + m[1]]),
+    rig(table[1], [table[1][2][0] + m[2], table[1][2][1] + m[3]]),
+  ];
 }
 
+/** A point `k` of the way from p to q. */
+const lerp = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+
+/** shoulder -> elbow -> end as one path with a rounded elbow; `from` skips that share of the upper arm (so no ring shows on the shoulder). */
+const limb = (a, b, c, from = 0, bend = 0.4) => {
+  const s0 = lerp(a, b, from);
+  const p1 = lerp(b, a, bend);
+  const p2 = lerp(b, c, bend);
+  return `M ${s0[0]} ${s0[1]} L ${p1[0]} ${p1[1]} Q ${b[0]} ${b[1]} ${p2[0]} ${p2[1]} L ${c[0]} ${c[1]}`;
+};
+
 const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false }) => {
-  const [a, b, c] = pts;
+  const ln = useLn();
+  const sw = ln.strokeWidth;
+  const [a0, b, c] = pts;
+  const a = [a0[0] + (a0[0] < 200 ? 30 : -30), a0[1] + 22]; // from the shoulder joint a little in and down, inside the garment
   const cuff = sleeve === 'short' ? 0.45 : 0.86; // how far down the forearm the sleeve goes
-  const cx = b[0] + (c[0] - b[0]) * cuff;
-  const cy = b[1] + (c[1] - b[1]) * cuff;
+  const e = lerp(b, c, cuff);
+  const skin = limb(a, b, c, 0.5);
+  const cloth_ = limb(a, b, e, 0, 0.4);
+  const edge = limb(a, b, e, 0.16, 0.4); // the sleeve's outline starts just below the shoulder, flat: no ring or bump on the body
+  const dl = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
+  const px = -(c[1] - b[1]) / dl;
+  const py = (c[0] - b[0]) / dl;
+  const half = w / 2 + sw / 2;
+  const dx = c[0] - b[0];
+  const dy = c[1] - b[1];
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI - 90; // the hand's long axis follows the forearm
   return (
     <g>
-      {/* a darker edge, so a sleeve reads over clothes of the same colour */}
-      <path d={`M ${a[0]} ${a[1]} L ${b[0]} ${b[1]} L ${cx} ${cy}`} fill="none" stroke="rgba(40,20,10,0.35)" strokeWidth={w + 6} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={`M ${a[0]} ${a[1]} L ${b[0]} ${b[1]} L ${c[0]} ${c[1]}`} fill="none" stroke={tone} strokeWidth={w * 0.72} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={`M ${a[0]} ${a[1]} L ${b[0]} ${b[1]} L ${cx} ${cy}`} fill="none" stroke={cloth} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
-      <ellipse cx={c[0]} cy={c[1]} rx={w * 0.42} ry={w * 0.5} fill={tone} />
-      {thumb ? <rect x={c[0] - 7} y={c[1] - w * 0.95} width={14} height={w * 0.6} rx={7} fill={tone} stroke="rgba(40,20,10,0.3)" strokeWidth={2} /> : null}
+      <path d={skin} fill="none" stroke={OUT} strokeWidth={w * 0.72 + sw * 2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={edge} fill="none" stroke={OUT} strokeWidth={w + sw * 2} strokeLinecap="butt" strokeLinejoin="round" />
+      <path d={skin} fill="none" stroke={tone} strokeWidth={w * 0.72} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={cloth_} fill="none" stroke={cloth} strokeWidth={w} strokeLinecap="butt" strokeLinejoin="round" />
+      <path d={`M ${e[0] - px * half} ${e[1] - py * half} L ${e[0] + px * half} ${e[1] + py * half}`} stroke={OUT} strokeWidth={sw} strokeLinecap="round" />
+      {/* the hand: a palm along the forearm and a thumb */}
+      <g transform={`translate(${c[0]} ${c[1]}) rotate(${ang})`}>
+        <ellipse cx={-w * 0.3} cy={w * 0.1} rx={w * 0.17} ry={w * 0.3} fill={tone} {...ln} strokeWidth={4} />
+        <ellipse cx={0} cy={w * 0.18} rx={w * 0.41} ry={w * 0.52} fill={tone} {...ln} />
+      </g>
+      {thumb ? <rect x={c[0] - 7} y={c[1] - w * 0.95} width={14} height={w * 0.6} rx={7} fill={tone} {...ln} strokeWidth={3} /> : null}
     </g>
   );
 };
@@ -216,12 +293,16 @@ const Eye = ({ x, mood, blink, female, tone }) => {
   const look = mood === 'think' ? 5 : mood === 'worried' ? -3 : 0;
   const down = mood === 'shy' ? 4 : 0; // a shy look drops to the floor
   const r = mood === 'scared' ? 4.5 : big ? 6 : 8;
+  // a lid over the top of the eye (a share of its height) for the calm moods, so a face at rest still has a look
+  const lidK = ['neutral', 'think', 'sad', 'worried', 'cry', 'shy'].includes(mood) ? 0.42 : 0;
+  const lidDx = rx * Math.sqrt(1 - lidK * lidK);
   return (
     <g>
       <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#ffffff" />
       <circle cx={x + look} cy={y + 1 + down} r={r} fill="#3a2418" />
       <circle cx={x + look} cy={y + 1 + down} r={r * 0.55} fill="#120b08" />
       <circle cx={x + look + 3} cy={y - 3 + down} r={2.6} fill="#ffffff" />
+      {lidK ? <path d={`M ${x - lidDx} ${y - ry * lidK} A ${rx} ${ry} 0 0 1 ${x + lidDx} ${y - ry * lidK} Z`} fill={tone} /> : null}
       {mood === 'tired' ? <path d={`M ${x - rx - 2} ${y - ry - 3} L ${x + rx + 2} ${y - ry - 3} L ${x + rx + 2} ${y - 1} Q ${x} ${y + 3} ${x - rx - 2} ${y - 1} Z`} fill={tone} /> : null}
       {mood === 'cry' ? <ellipse cx={x} cy={y + ry - 2} rx={rx - 2} ry={3} fill="rgba(170,220,255,0.85)" /> : null}
       {mood === 'tired' ? <path d={`M ${x - rx - 1} ${y - 1} Q ${x} ${y + 3} ${x + rx + 1} ${y - 1}`} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" /> : <path d={`M ${x - rx - 1} ${y - 2} Q ${x} ${y - ry - 5} ${x + rx + 1} ${y - 2}`} fill="none" stroke={INK} strokeWidth={female ? 4.5 : 3.5} strokeLinecap="round" />}
@@ -276,30 +357,32 @@ const MoodMarks = ({ mood, toneShade, t }) => (
 /* ---------- hair and head coverings (behind and in front of the face) ---------- */
 
 const HairBack = ({ kind, cloth, t, veil }) => {
+  const ln = useLn();
   const sway = Math.sin(t / 14) * 3;
   if (kind === 'girl') {
     // long hair down the back with a braid falling over the front shoulder
-    return <path d="M 128 170 Q 120 90 200 84 Q 280 90 272 170 L 276 300 L 124 300 Z" fill={HAIR} />;
+    return <path d="M 128 170 Q 120 90 200 84 Q 280 90 272 170 L 276 300 L 124 300 Z" fill={HAIR} {...ln} />;
   }
-  if (kind === 'woman') return <path d="M 130 170 Q 122 88 200 82 Q 278 88 270 170 L 280 330 Q 200 350 120 330 Z" fill={HAIR} />;
+  if (kind === 'woman') return <path d="M 130 170 Q 122 88 200 82 Q 278 88 270 170 L 280 330 Q 200 350 120 330 Z" fill={HAIR} {...ln} />;
   if (kind === 'mother' || kind === 'grandma') {
     // the anchal behind the head, falling to the shoulders
-    return <path d={`M 118 190 Q 110 70 200 64 Q 290 70 282 190 L ${300 + sway} 330 L ${100 - sway} 330 Z`} fill={cloth[0]} />;
+    return <path d={`M 118 190 Q 110 70 200 64 Q 290 70 282 190 L ${292 + sway} 306 Q ${290 + sway} 330 ${266 + sway} 332 L ${134 - sway} 332 Q ${110 - sway} 330 ${108 - sway} 306 Z`} fill={cloth[0]} {...ln} />;
   }
-  if (kind === 'hijabi') return <path d="M 116 180 Q 112 66 200 60 Q 288 66 284 180 L 300 320 Q 200 350 100 320 Z" fill={veil || cloth[2]} />;
+  if (kind === 'hijabi') return <path d="M 116 180 Q 112 66 200 60 Q 288 66 284 180 L 300 320 Q 200 350 100 320 Z" fill={veil || cloth[2]} {...ln} />;
   return null;
 };
 
 const HairFront = ({ kind, cloth, t, veil }) => {
+  const ln = useLn();
   switch (kind) {
     case 'girl':
       return (
         <g>
-          <path d="M 134 160 Q 140 92 200 92 Q 260 92 266 160 Q 248 118 204 116 L 200 104 L 196 116 Q 152 118 134 160 Z" fill={HAIR} />
+          <path d="M 134 160 Q 140 92 200 92 Q 260 92 266 160 Q 248 118 204 116 L 200 104 L 196 116 Q 152 118 134 160 Z" fill={HAIR} {...ln} />
           {/* the braid over the right shoulder (viewer's right), swaying a little */}
           <g transform={`rotate(${Math.sin(t / 16) * 1.5} 262 230)`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <ellipse key={i} cx={268 + (i % 2 ? 4 : -4)} cy={250 + i * 34} rx={20 - i * 1.2} ry={22} fill={HAIR} stroke="#3a2a24" strokeWidth={2} />
+              <ellipse key={i} cx={268 + (i % 2 ? 4 : -4)} cy={250 + i * 34} rx={20 - i * 1.2} ry={22} fill={HAIR} stroke={OUT} strokeWidth={4} />
             ))}
             <rect x={258} y={448} width={22} height={12} rx={4} fill={cloth[0]} />
             <path d="M 264 460 L 258 492 M 270 460 L 270 494 M 276 460 L 282 492" stroke={HAIR} strokeWidth={5} strokeLinecap="round" />
@@ -309,8 +392,8 @@ const HairFront = ({ kind, cloth, t, veil }) => {
     case 'woman':
       return (
         <g>
-          <path d="M 132 166 Q 136 90 200 90 Q 264 90 268 166 Q 250 112 200 114 Q 150 112 132 166 Z" fill={HAIR} />
-          <circle cx={200} cy={78} r={30} fill={HAIR} />
+          <path d="M 132 166 Q 136 90 200 90 Q 264 90 268 166 Q 250 112 200 114 Q 150 112 132 166 Z" fill={HAIR} {...ln} />
+          <circle cx={200} cy={78} r={30} fill={HAIR} {...ln} />
         </g>
       );
     case 'mother':
@@ -318,9 +401,9 @@ const HairFront = ({ kind, cloth, t, veil }) => {
       const hair = kind === 'grandma' ? GREY : HAIR;
       return (
         <g>
-          <path d="M 140 156 Q 150 112 200 110 Q 250 112 260 156 Q 236 130 200 130 Q 164 130 140 156 Z" fill={hair} />
+          <path d="M 140 156 Q 150 112 200 110 Q 250 112 260 156 Q 236 130 200 130 Q 164 130 140 156 Z" fill={hair} {...ln} />
           {/* the anchal over the head, framing the face */}
-          <path d="M 120 196 Q 112 74 200 70 Q 288 74 280 196 Q 272 104 200 100 Q 128 104 120 196 Z" fill={cloth[0]} />
+          <path d="M 120 196 Q 112 74 200 70 Q 288 74 280 196 Q 272 104 200 100 Q 128 104 120 196 Z" fill={cloth[0]} {...ln} />
           <path d="M 124 150 Q 130 84 200 80 Q 270 84 276 150" fill="none" stroke={cloth[2]} strokeWidth={8} />
           {kind === 'mother' ? <circle cx={200} cy={138} r={4} fill="#c0392b" /> : null}
         </g>
@@ -329,21 +412,21 @@ const HairFront = ({ kind, cloth, t, veil }) => {
     case 'hijabi':
       return (
         <g>
-          <path d="M 126 200 Q 118 76 200 70 Q 282 76 274 200 Q 268 112 200 106 Q 132 112 126 200 Z" fill={veil || cloth[2]} />
-          <path d="M 128 200 Q 150 286 200 292 Q 250 286 272 200 L 290 300 Q 200 340 110 300 Z" fill={veil || cloth[2]} />
+          <path d="M 126 200 Q 118 76 200 70 Q 282 76 274 200 Q 268 112 200 106 Q 132 112 126 200 Z" fill={veil || cloth[2]} {...ln} />
+          <path d="M 128 200 Q 150 286 200 292 Q 250 286 272 200 L 290 300 Q 200 340 110 300 Z" fill={veil || cloth[2]} {...ln} />
         </g>
       );
     case 'boy':
-      return <path d="M 132 168 Q 124 88 200 84 Q 276 88 268 166 Q 262 120 236 110 Q 214 128 170 118 Q 146 128 132 168 Z" fill={HAIR} />;
+      return <path d="M 132 168 Q 124 88 200 84 Q 276 88 268 166 Q 262 120 236 110 Q 214 128 170 118 Q 146 128 132 168 Z" fill={HAIR} {...ln} />;
     case 'man':
     case 'father':
-      return <path d="M 134 160 Q 128 92 200 88 Q 272 92 266 160 Q 256 116 200 112 Q 144 116 134 160 Z" fill={HAIR} />;
+      return <path d="M 134 160 Q 128 92 200 88 Q 272 92 266 160 Q 256 116 200 112 Q 144 116 134 160 Z" fill={HAIR} {...ln} />;
     case 'grandpa':
       return (
         <g>
-          <path d="M 134 150 Q 140 100 200 98 Q 260 100 266 150 Q 236 128 200 128 Q 164 128 134 150 Z" fill={GREY} />
+          <path d="M 134 150 Q 140 100 200 98 Q 260 100 266 150 Q 236 128 200 128 Q 164 128 134 150 Z" fill={GREY} {...ln} />
           {/* the tupi (prayer cap) */}
-          <path d="M 138 128 Q 140 76 200 74 Q 260 76 262 128 Z" fill="#fbfaf6" stroke="#d8d4c8" strokeWidth={3} />
+          <path d="M 138 128 Q 140 76 200 74 Q 260 76 262 128 Z" fill="#fbfaf6" {...ln} />
           {[0, 1, 2, 3].map((i) => <path key={i} d={`M ${150 + i * 34} 120 L ${150 + i * 34} 88`} stroke="#e4e0d4" strokeWidth={3} />)}
         </g>
       );
@@ -353,11 +436,12 @@ const HairFront = ({ kind, cloth, t, veil }) => {
 };
 
 const FacialHair = ({ kind }) => {
+  const ln = useLn();
   if (kind === 'father') return <path d="M 176 216 Q 200 206 224 216 Q 212 224 200 220 Q 188 224 176 216 Z" fill={HAIR} />;
   if (kind === 'grandpa') {
     return (
       <g>
-        <path d="M 140 196 Q 146 290 200 300 Q 254 290 260 196 Q 246 252 200 254 Q 154 252 140 196 Z" fill="#f1efea" />
+        <path d="M 140 196 Q 146 290 200 300 Q 254 290 260 196 Q 246 252 200 254 Q 154 252 140 196 Z" fill="#f1efea" {...ln} />
         <path d="M 176 218 Q 200 208 224 218 Q 212 226 200 222 Q 188 226 176 218 Z" fill="#f1efea" />
       </g>
     );
@@ -405,22 +489,29 @@ function sleeveColor(outfit, cloth, female) {
   return cloth[0];
 }
 
-const Feet = ({ color, rx = 26 }) => (
+const Feet = ({ color, rx = 26 }) => {
+  const ln = useLn();
+  return (
   <g>
-    <ellipse cx={170} cy={952} rx={rx} ry={12} fill={color} />
-    <ellipse cx={230} cy={952} rx={rx} ry={12} fill={color} />
+    <ellipse cx={170} cy={952} rx={rx} ry={13} fill={color} {...ln} />
+    <ellipse cx={230} cy={952} rx={rx} ry={13} fill={color} {...ln} />
   </g>
-);
+  );
+};
 
 /** Trousers with a crease (shirt, suit, t-shirt, a school boy). */
-const Trousers = ({ color, top = 560 }) => (
+const Trousers = ({ color, top = 560 }) => {
+  const ln = useLn();
+  return (
   <g>
-    <path d={`M 142 ${top} L 258 ${top} L 256 944 L 212 944 L 200 ${top + 80} L 188 944 L 144 944 Z`} fill={color} />
+    <path d={`M 142 ${top} L 258 ${top} L 256 944 L 212 944 L 200 ${top + 80} L 188 944 L 144 944 Z`} fill={color} {...ln} />
     <path d={`M 172 ${top + 60} L 168 940 M 228 ${top + 60} L 232 940`} stroke="rgba(0,0,0,0.12)" strokeWidth={3} />
   </g>
-);
+  );
+};
 
 const Body = ({ outfit, kind, cloth, tone }) => {
+  const ln = useLn();
   const [c, shade, trim] = cloth;
   const female = FEMALE.includes(kind);
   switch (outfit) {
@@ -434,22 +525,22 @@ const Body = ({ outfit, kind, cloth, tone }) => {
       return (
         <g>
           {/* salwar */}
-          <path d="M 150 720 L 250 720 L 248 940 L 212 940 L 200 800 L 188 940 L 152 940 Z" fill={school ? '#ffffff' : long ? ks : '#f7f1e6'} />
+          <path d="M 150 720 L 250 720 L 248 940 L 212 940 L 200 800 L 188 940 L 152 940 Z" fill={school ? '#ffffff' : long ? ks : '#f7f1e6'} {...ln} />
           <Feet color={tone} />
           {/* kameez to the knees (a hijabi's to the ankles) */}
-          <path d={`M 128 300 Q 200 280 272 300 L 286 520 L ${long ? 300 : 296} ${hem} L ${long ? 100 : 104} ${hem} L 114 520 Z`} fill={k} />
+          <path d={`M 128 320 Q 130 304 156 298 Q 200 280 244 298 Q 270 304 272 320 L 286 520 L ${long ? 300 : 296} ${hem} L ${long ? 100 : 104} ${hem} L 114 520 Z`} fill={k} {...ln} />
           <path d="M 200 300 L 200 360" stroke={ks} strokeWidth={4} />
           <path d={`M 114 520 L 104 ${hem} L 140 ${hem} L 150 520 Z`} fill={ks} opacity={0.5} />
           {school ? <rect x={118} y={520} width={164} height={18} fill="#ffffff" /> : null}
           {!long ? (
             // the orna: across both shoulders and hanging down the front (a school orna is folded into a white cross)
             school ? (
-              <path d="M 124 304 L 276 540 M 276 304 L 124 540" stroke="#ffffff" strokeWidth={26} />
+              <path d="M 150 306 L 268 540 M 250 306 L 132 540" stroke="#ffffff" strokeWidth={26} />
             ) : (
               <g>
-                <path d="M 120 306 Q 200 380 280 306 L 292 330 Q 200 420 108 330 Z" fill={orna} />
-                <path d="M 108 318 L 96 640 L 136 640 L 140 360 Z" fill={orna} />
-                <path d="M 108 330 Q 200 420 292 330" fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth={4} />
+                <path d="M 148 300 Q 200 388 252 300 L 266 322 Q 200 420 134 322 Z" fill={orna} {...ln} />
+                <path d="M 136 324 L 100 640 L 140 640 L 154 366 Z" fill={orna} {...ln} />
+                <path d="M 134 322 Q 200 420 266 322" fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth={4} />
               </g>
             )
           ) : null}
@@ -459,33 +550,28 @@ const Body = ({ outfit, kind, cloth, tone }) => {
     case 'saree':
       return (
         <g>
+          {/* the pallu's end falling down the back, behind the body */}
+          <path d="M 112 306 L 92 640 L 128 640 L 134 330 Z" fill={c} {...ln} />
+          <path d="M 92 640 L 128 640" stroke={trim} strokeWidth={14} />
           {/* the saree from the waist down, pleats in front, a border at the hem */}
-          <path d="M 124 500 L 276 500 L 300 950 L 100 950 Z" fill={c} />
+          <path d="M 124 500 L 276 500 L 300 950 L 100 950 Z" fill={c} {...ln} />
           {[0, 1, 2, 3].map((i) => <path key={i} d={`M ${184 + i * 10} 560 L ${172 + i * 14} 950`} stroke={shade} strokeWidth={4} />)}
           <rect x={100} y={920} width={200} height={30} fill={trim} />
-          <ellipse cx={168} cy={958} rx={24} ry={10} fill={tone} />
-          <ellipse cx={232} cy={958} rx={24} ry={10} fill={tone} />
+          <ellipse cx={168} cy={958} rx={24} ry={10} fill={tone} {...ln} />
+          <ellipse cx={232} cy={958} rx={24} ry={10} fill={tone} {...ln} />
           {/* blouse and bare midriff, then the pallu crossing from the hip over the left shoulder */}
-          <path d="M 130 300 Q 200 284 270 300 L 276 500 L 124 500 Z" fill={shade} />
-          <path d="M 150 450 L 250 450 L 252 500 L 148 500 Z" fill={tone} />
-          {/* the pallu: a wide band from the left shoulder down across the chest to the right hip, bordered on both edges */}
-          <path d="M 118 300 L 204 290 L 296 548 L 236 604 Z" fill={c} />
-          <path d="M 118 300 L 236 604" stroke={trim} strokeWidth={12} />
-          <path d="M 204 290 L 296 548" stroke={trim} strokeWidth={12} />
-          <path d="M 150 330 L 250 560 M 176 316 L 270 548" stroke={shade} strokeWidth={4} opacity={0.6} />
-          {/* and its end falling down the back, seen past the shoulder */}
-          <path d="M 108 304 L 90 640 L 126 640 L 132 330 Z" fill={c} />
-          <path d="M 90 640 L 126 640" stroke={trim} strokeWidth={14} />
+          <path d="M 130 320 Q 132 304 158 298 Q 200 284 242 298 Q 268 304 270 320 L 276 500 L 124 500 Z" fill={shade} {...ln} />
+          <path d="M 150 450 L 250 450 L 252 500 L 148 500 Z" fill={tone} {...ln} />
         </g>
       );
     case 'panjabi':
       return (
         <g>
           {/* pajama */}
-          <path d="M 156 760 L 244 760 L 244 944 L 208 944 L 200 820 L 192 944 L 156 944 Z" fill={kind === 'grandpa' ? '#ecebe5' : '#efe9dc'} />
+          <path d="M 156 760 L 244 760 L 244 944 L 208 944 L 200 820 L 192 944 L 156 944 Z" fill={kind === 'grandpa' ? '#ecebe5' : '#efe9dc'} {...ln} />
           <Feet color="#5a4033" />
           {/* panjabi to the knees, with the placket */}
-          <path d="M 124 300 Q 200 282 276 300 L 284 520 L 292 800 L 108 800 L 116 520 Z" fill={c} />
+          <path d="M 124 320 Q 126 304 152 298 Q 200 282 248 298 Q 274 304 276 320 L 284 520 L 292 800 L 108 800 L 116 520 Z" fill={c} {...ln} />
           <path d="M 116 520 L 108 800 L 142 800 L 150 520 Z" fill={shade} opacity={0.45} />
           <path d="M 186 296 L 200 312 L 214 296 L 210 420 L 190 420 Z" fill={shade} />
           {[0, 1, 2].map((i) => <circle key={i} cx={200} cy={340 + i * 26} r={4} fill={trim} />)}
@@ -496,8 +582,8 @@ const Body = ({ outfit, kind, cloth, tone }) => {
         <g>
           <Trousers color={JEANS} />
           <Feet color="#f4f4f4" rx={28} />
-          <path d="M 126 300 Q 200 282 274 300 L 282 580 L 118 580 Z" fill={c} />
-          <path d="M 118 580 L 126 300 L 150 300 L 150 580 Z" fill={shade} opacity={0.45} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={c} {...ln} />
+          <path d="M 118 580 L 122 430 Q 136 420 150 430 L 150 580 Z" fill={shade} opacity={0.45} />
           <path d="M 172 292 Q 200 320 228 292" fill="none" stroke={shade} strokeWidth={8} />
           <rect x={160} y={390} width={80} height={60} rx={10} fill={trim} opacity={0.85} />
         </g>
@@ -508,10 +594,10 @@ const Body = ({ outfit, kind, cloth, tone }) => {
           <Trousers color={PANTS} />
           <Feet color="#1d1a18" rx={28} />
           {/* white shirt and the tie (the outfit colour), the blazer open over them */}
-          <path d="M 126 300 Q 200 282 274 300 L 282 600 L 118 600 Z" fill={SHIRT_WHITE} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 600 L 118 600 Z" fill={SHIRT_WHITE} {...ln} />
           <path d="M 192 300 L 208 300 L 214 330 L 222 470 L 200 500 L 178 470 L 186 330 Z" fill={c} />
-          <path d="M 126 300 L 180 296 L 196 420 L 176 600 L 118 600 Z" fill={BLAZER} />
-          <path d="M 274 300 L 220 296 L 204 420 L 224 600 L 282 600 Z" fill={BLAZER} />
+          <path d="M 126 320 Q 128 304 154 298 L 180 296 L 196 420 L 176 600 L 118 600 Z" fill={BLAZER} {...ln} />
+          <path d="M 274 320 Q 272 304 246 298 L 220 296 L 204 420 L 224 600 L 282 600 Z" fill={BLAZER} {...ln} />
           <path d="M 180 296 L 168 380 L 196 420 M 220 296 L 232 380 L 204 420" fill="none" stroke="#202a3c" strokeWidth={5} />
           <circle cx={190} cy={520} r={6} fill="#202a3c" />
         </g>
@@ -520,12 +606,12 @@ const Body = ({ outfit, kind, cloth, tone }) => {
       return (
         <g>
           {/* the checked lungi to the ankles, knotted at the waist; a genji above */}
-          <path d="M 120 520 L 280 520 L 288 944 L 112 944 Z" fill={c} />
+          <path d="M 120 520 L 280 520 L 288 944 L 112 944 Z" fill={c} {...ln} />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <path key={`h${i}`} d={`M 114 ${560 + i * 50} L 286 ${560 + i * 50}`} stroke={shade} strokeWidth={8} opacity={0.7} />)}
           {[0, 1, 2, 3].map((i) => <path key={`v${i}`} d={`M ${140 + i * 40} 520 L ${136 + i * 42} 944`} stroke={trim} strokeWidth={5} opacity={0.6} />)}
           <path d="M 180 520 Q 200 560 220 520" fill={shade} />
           <Feet color="#7a5233" />
-          <path d="M 130 300 Q 200 286 270 300 L 280 530 L 120 530 Z" fill={GENJI} />
+          <path d="M 130 320 Q 132 304 158 298 Q 200 286 242 298 Q 268 304 270 320 L 280 530 L 120 530 Z" fill={GENJI} {...ln} />
           <path d="M 166 296 Q 200 340 234 296" fill="none" stroke="#d9d5c8" strokeWidth={6} />
         </g>
       );
@@ -533,7 +619,7 @@ const Body = ({ outfit, kind, cloth, tone }) => {
       return (
         <g>
           {/* one long robe from the shoulders to the feet */}
-          <path d="M 124 300 Q 200 280 276 300 L 288 520 L 306 948 L 94 948 L 112 520 Z" fill={c} />
+          <path d="M 124 320 Q 126 304 152 298 Q 200 280 248 298 Q 274 304 276 320 L 288 520 L 306 948 L 94 948 L 112 520 Z" fill={c} {...ln} />
           <path d="M 112 520 L 94 948 L 136 948 L 150 520 Z" fill={shade} opacity={0.6} />
           <path d="M 200 320 L 200 940" stroke={shade} strokeWidth={4} />
           <Feet color="#2a2522" rx={24} />
@@ -545,8 +631,8 @@ const Body = ({ outfit, kind, cloth, tone }) => {
         <g>
           <Trousers color={kind === 'boy' ? '#2f3d5c' : PANTS} />
           <Feet color="#2a2522" rx={28} />
-          <path d="M 126 300 Q 200 282 274 300 L 282 580 L 118 580 Z" fill={c} />
-          <path d="M 118 580 L 126 300 L 150 300 L 150 580 Z" fill={shade} opacity={0.45} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={c} {...ln} />
+          <path d="M 118 580 L 122 430 Q 136 420 150 430 L 150 580 Z" fill={shade} opacity={0.45} />
           <path d="M 176 292 L 200 330 L 224 292 L 214 286 L 200 304 L 186 286 Z" fill={shade} />
           <path d="M 200 330 L 200 576" stroke={shade} strokeWidth={4} />
           {[0, 1, 2, 3].map((i) => <circle key={i} cx={206} cy={360 + i * 52} r={4} fill="#f4f1ea" />)}
@@ -555,6 +641,24 @@ const Body = ({ outfit, kind, cloth, tone }) => {
         </g>
       );
   }
+};
+
+/**
+ * The saree's pallu: a wide band from the left shoulder across the chest to the right hip, bordered on both edges.
+ * It is its own layer so a shot can lay it over the arm on the viewer's left (it drapes over that shoulder) and
+ * under the other arm (that hand holds it).
+ */
+const Pallu = ({ cloth }) => {
+  const ln = useLn();
+  const [c, shade, trim] = cloth;
+  return (
+    <g>
+      <path d="M 138 312 Q 140 298 162 294 Q 182 291 204 290 L 296 548 L 236 604 Z" fill={c} {...ln} />
+      <path d="M 139 308 L 236 604" stroke={trim} strokeWidth={12} />
+      <path d="M 204 290 L 296 548" stroke={trim} strokeWidth={12} />
+      <path d="M 168 330 L 252 560 M 184 316 L 272 548" stroke={shade} strokeWidth={4} opacity={0.6} />
+    </g>
+  );
 };
 
 /* ---------- one person ---------- */
@@ -566,7 +670,8 @@ const SIT_DROP = 170; // a seated person's upper body is this much lower than a 
  * `outfit` overrides the kind's usual clothes. `flip` mirrors them to face the other way. `hold`: phone | book |
  * paper | tiffin (hold and phone poses). Poses sit and walk move the body as well as the arms.
  */
-export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, t = 0, seed = 1, flip = false, accent }) => {
+export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, t = 0, seed = 1, flip = false, accent, ink = SW }) => {
+  const ln = { stroke: OUT, strokeWidth: ink, strokeLinejoin: 'round' };
   const [tone, toneShade] = SKIN[skin] || SKIN[2];
   const cloth = CLOTH[color] || CLOTH.blue;
   const wear = OUTFITS.includes(outfit) ? outfit : DEFAULT_OUTFIT[kind] || 'shirt';
@@ -577,7 +682,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
   const breathe = Math.sin(t / 10 + seed) * 2;
   const sad = mood === 'sad' || mood === 'cry' || mood === 'tired';
   const lean = sad ? -2 : mood === 'shocked' || mood === 'scared' ? 1.5 : mood === 'proud' ? 1 : 0;
-  const arms = armsAt(pose, t);
+  const arms = armsAt(pose, t, talking, seed);
   const sleeve = wear === 'tshirt' || wear === 'lungi' || (wear === 'shirt' && (kind === 'boy' || kind === 'man')) ? 'short' : 'long';
   const sleeveCloth = sleeveColor(wear, cloth, female);
   const holdWhat = pose === 'phone' ? 'phone' : pose === 'hold' ? hold || 'book' : '';
@@ -596,10 +701,11 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
       <Body outfit={wear} kind={kind} cloth={cloth} tone={tone} />
       {/* neck and head */}
       <path d="M 178 236 L 222 236 L 226 300 Q 200 316 174 300 Z" fill={toneShade} />
+      <path d="M 178 236 L 175 292 M 222 236 L 225 292" fill="none" stroke={OUT} strokeWidth={ink} strokeLinecap="round" />
       <g transform={`rotate(${headTilt} 200 260)`}>
-        {wrapsHead ? null : <ellipse cx={134} cy={186} rx={12} ry={18} fill={toneShade} />}
-        {wrapsHead ? null : <ellipse cx={266} cy={186} rx={12} ry={18} fill={toneShade} />}
-        <path d="M 136 150 Q 136 92 200 90 Q 264 92 264 150 L 262 200 Q 252 262 200 270 Q 148 262 138 200 Z" fill={tone} />
+        {wrapsHead ? null : <ellipse cx={134} cy={186} rx={12} ry={18} fill={toneShade} {...ln} />}
+        {wrapsHead ? null : <ellipse cx={266} cy={186} rx={12} ry={18} fill={toneShade} {...ln} />}
+        <path d="M 136 150 Q 136 92 200 90 Q 264 92 264 150 L 262 200 Q 252 262 200 270 Q 148 262 138 200 Z" fill={tone} {...ln} />
         {female && !wrapsHead ? (
           <g fill="#e8b93a">
             <circle cx={134} cy={208} r={6} />
@@ -625,6 +731,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
   const armsAndHeld = (
     <g>
       <Arm pts={arms[0]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} />
+      {wear === 'saree' ? <g clipPath={sit ? 'url(#drama-sit-clip)' : undefined}><Pallu cloth={cloth} /></g> : null}
       {holdWhat ? (
         <g transform={pose === 'phone' ? 'translate(262 204) rotate(-12)' : 'translate(200 470)'}>
           <Held what={holdWhat} accent={accent} />
@@ -634,9 +741,10 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
     </g>
   );
 
+  const inked = (g) => <InkContext.Provider value={ink}>{g}</InkContext.Provider>;
   if (sit) {
     const [lap, shin] = seatColors(wear, cloth, female);
-    return (
+    return inked(
       <g transform={`${flip ? `translate(${PERSON_W} 0) scale(-1 1)` : ''} translate(200 1000) scale(${shrink}) translate(-200 -1000)`}>
         <defs>
           <clipPath id="drama-sit-clip">
@@ -663,7 +771,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
     );
   }
 
-  return (
+  return inked(
     <g transform={`${flip ? `translate(${PERSON_W} 0) scale(-1 1)` : ''} translate(200 1000) scale(${shrink}) translate(-200 -1000)`}>
       <ellipse cx={200} cy={962} rx={130} ry={16} fill="rgba(0,0,0,0.18)" />
       <g transform={`translate(0 ${breathe + bob}) rotate(${lean} 200 900)`}>

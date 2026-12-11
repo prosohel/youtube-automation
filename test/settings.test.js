@@ -113,7 +113,7 @@ test('the "Claude picks" switches are in the Visuals card, on by default, and re
 
 test('the "Claude picks" switches form one group with short labels, and sound cues need sound effects', () => {
   const picks = S.SETTINGS_SCHEMA.filter((s) => s.subgroup === 'claude').map((s) => s.key);
-  assert.deepEqual(picks, ['DIRECT_TRANSITIONS', 'DIRECT_SFX', 'DIRECT_CAMERA', 'DIRECT_GRAPHICS']);
+  assert.deepEqual(picks, ['DIRECT_TRANSITIONS', 'DIRECT_SFX', 'DIRECT_CAMERA', 'DIRECT_GRAPHICS', 'DRAMA_ASSETS']);
   for (const key of picks) {
     const spec = S.SETTINGS_SCHEMA.find((s) => s.key === key);
     assert.ok(spec.label.length <= 16, `${key} label "${spec.label}" is short`);

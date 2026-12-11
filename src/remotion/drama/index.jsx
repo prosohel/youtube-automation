@@ -3,6 +3,7 @@ import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remo
 import { bodyFont, headFont } from '../shared';
 import { wordStarts } from '../timeline';
 import { FRAME_BOX, PERSON_H, PERSON_W, Person } from './People';
+import { Items } from './Assets';
 import { Place } from './Places';
 import { CallScreen, CalendarScreen, ChatScreen, ClockScreen, IncomingScreen, NotebookScreen, ResultsScreen, ScoreScreen, TextScreen } from './Screens';
 
@@ -30,6 +31,9 @@ export function shotStarts(shots, narration, voiceFrames, wordFrames) {
 }
 
 /* ---------- the people's world ---------- */
+
+/** The outline's width in person units that comes out the same ~0.75% of the frame's width at any crop (and zoom). */
+const inkFor = (W, scale) => Math.min(6, Math.max(2.2, (W * 0.0075) / scale));
 
 /** Scale of a person in the world: a standing person is 62% of the frame's height (a wide frame: 80%). */
 const personScale = (W, H) => ((H > W ? 0.62 : 0.8) * H) / PERSON_H;
@@ -148,11 +152,13 @@ const PeopleShot = ({ s, W, H, lf, dur, talking }) => {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         <g transform={`translate(${cam.tx} ${cam.ty}) scale(${cam.zoom}) translate(${-cam.fx} ${-cam.fy})`}>
           <Place name={s.place} W={W} H={H} night={s.night} t={lf} />
+          <Items items={s.items} W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
           {people.map((p, i) => (
             <g key={i} transform={`translate(${xs[i] - (PERSON_W * sc) / 2} ${cam.top}) scale(${sc})`}>
-              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} />
+              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} ink={inkFor(W, sc * cam.zoom)} />
             </g>
           ))}
+          <Items items={s.items} front W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
           {s.tag ? people.map((p, i) => <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + 40 * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
         </g>
       </svg>

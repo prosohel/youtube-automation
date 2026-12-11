@@ -16,6 +16,8 @@ const { throwIfStopped } = require('../src/cancel');
 function realDeps() {
   return {
     findTopic: (category) => require('../src/topics').findTopic(category),
+    // SCRIPT_MODE=auto: Claude's pick of idea / story / drama / essay for this video (never throws).
+    pickScriptMode: (input) => require('../src/scriptMode').pickScriptMode(input),
     // opts.log receives the reason when no question is usable (the pipeline puts it in the video's log).
     findQuestions: (category, opts) => require('../src/questions').findQuestions(category, opts),
     writeScript: (topic) => require('../src/script').writeScript(topic),
@@ -83,6 +85,8 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
   };
 
   let v = await save({ status: 'working', error: null });
+  // SCRIPT_MODE=auto: the mode Claude picked for this video on an earlier run stays (a Retry or Redo never re-rolls it).
+  if (cfg.scriptMode === 'auto' && v.scriptMode) cfg.scriptMode = v.scriptMode;
 
   if (!v.done.topic) {
     // Question mode (QUESTION_SOURCE set): real exam questions from the brand's site; the category is only a
@@ -101,6 +105,18 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       let reason = 'none found';
       info = await deps.findQuestions(category, { log: (r) => (reason = r) });
       await say(info ? `Questions: ${info.questions.length} from ${info.sourceUrl}` : `No usable questions (${reason}), finding a topic instead`);
+    }
+    // SCRIPT_MODE=auto: Claude picks the mode first (from the topic when one was given), then the topic is found in that mode.
+    // Question videos have their own scripts and keep 'auto', which every mode check treats as the idea mode.
+    if (cfg.scriptMode === 'auto' && !(info && info.questions)) {
+      const recent = (await store.listVideos(redis, { brandId: v.brandId || undefined, limit: 50 }))
+        .filter((o) => o.id !== v.id && o.scriptMode && (o.brandId || null) === (v.brandId || null))
+        .slice(0, 5)
+        .map((o) => o.scriptMode);
+      const mode = await deps.pickScriptMode({ topic: info ? info.topic : '', recent });
+      cfg.scriptMode = mode;
+      v = await save({ scriptMode: mode });
+      await say(`Script mode: ${mode} (Claude's pick)`);
     }
     info = info || (await deps.findTopic(category));
     // Tutorial mode: the topic is the goal Claude records on the phone (a video with uploaded screenshots needs no recording).
@@ -133,7 +149,9 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       : tutorial
         ? await deps.writeTutorialScript(v.topicInfo, screenFiles(v, outDir), { log: say })
         : await deps.writeScript(v.topicInfo);
-    const script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
+    let script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
+    // Drama: a second call draws scenery and props for this story; it never fails the video (src/dramaAssets.js).
+    if (cfg.scriptMode === 'drama' && cfg.dramaAssets && !questionVideo && !tutorial) script = await require('../src/dramaAssets').withAssets(script);
     if (tutorial && !script.scenes.some((s) => s.visual && s.visual.type === 'phone')) throw new Error('No step could be drawn from the screenshots: check they show the steps, then Retry');
     // Story and drama videos always wear their own theme (the CLI does the same in src/index.js); a tutorial never does.
     const modeTheme = require('../src/style').modeTheme(cfg.scriptMode);

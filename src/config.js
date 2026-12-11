@@ -73,6 +73,8 @@ const cfg = (module.exports = {
   directSfx: (process.env.DIRECT_SFX || 'true').toLowerCase() !== 'false',
   directCamera: (process.env.DIRECT_CAMERA || 'true').toLowerCase() !== 'false',
   directGraphics: (process.env.DIRECT_GRAPHICS || 'true').toLowerCase() !== 'false',
+  // Drama mode: a second Claude call draws scenery and props for the story (src/dramaAssets.js). Off = the library places only.
+  dramaAssets: (process.env.DRAMA_ASSETS || 'true').toLowerCase() !== 'false',
   // The thumbnail: '' = Claude picks the style per video, or one of src/thumbnail.js STYLES for every video.
   thumbStyle: (process.env.THUMB_STYLE || '').trim(),
   // Open the video with the thumbnail (TikTok uses that frame as the cover). false = the old title card.
