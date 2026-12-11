@@ -11,12 +11,14 @@ const { DEV_TYPES, checkDevVisual } = require('./devVisuals');
 const { PHONE_TYPES, checkPhoneVisual, afterAction } = require('./phoneVisuals');
 
 const BASIC_TYPES = ['icon', 'stat', 'list', 'compare'];
-const LIBRARY_TYPES = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor'];
+const LIBRARY_TYPES = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor', 'mathDraw'];
 const FIGURE_SCENES = ['laptop', 'podium', 'group', 'phone', 'handshake'];
 // printed-report scenes (src/remotion/library/Report.jsx); a test keeps these lists in step with the component
 const CROWD_MODES = ['walk', 'queue', 'gather'];
 const METAPHOR_KINDS = ['castle', 'bubble', 'balance', 'fire', 'bridge'];
 const LUCIDE = require('lucide-react').icons;
+// The shapes of the mathDraw curve (src/remotion/library/MathDraw.jsx); a test keeps the two lists in step.
+const MATH_CURVES = ['line', 'fall', 'valley', 'hill', 'wave', 'growth', 'decay', 'sCurve'];
 const HERO_OBJECTS = ['phone', 'coin', 'laptop', 'rocket', 'shield', 'lock', 'chip', 'cube'];
 // The 2D icon each 3D object becomes where 3D cannot render (no GPU: see cfg.hero3d).
 const HERO_ICONS = { phone: 'Smartphone', coin: 'Coins', laptop: 'Laptop', rocket: 'Rocket', shield: 'ShieldCheck', lock: 'Lock', chip: 'Cpu', cube: 'Box' };
@@ -77,6 +79,14 @@ function clip(text, max) {
 }
 
 const inRange = (list, lo, hi) => Array.isArray(list) && list.length >= lo && list.length <= hi;
+
+// A formula caption such as "y = x² - 4": Latin letters, digits and common maths signs only (drawn as plain text,
+// so no TeX). `^2` and `^3` become superscripts; anything else (or more than 24 characters) drops the caption.
+function cleanFormula(text) {
+  if (typeof text !== 'string') return '';
+  const t = text.replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\*/g, '×').replace(/\s+/g, ' ').trim();
+  return t.length > 0 && t.length <= 24 && /^[A-Za-z0-9 +\-−×÷=()/.,²³√π∞<>≤≥%]+$/.test(t) ? t : '';
+}
 
 // Each checker returns the cleaned graphic, or null to fall back to an icon.
 const CHECK = {
@@ -218,6 +228,25 @@ const CHECK = {
     if (events.includes(null)) return null;
     return { type: 'timeline', events };
   },
+
+  mathDraw(v) {
+    if (!MATH_CURVES.includes(v.curve)) return null;
+    const formula = cleanFormula(v.formula);
+    const xLabel = clip(v.xLabel, 16);
+    const yLabel = clip(v.yLabel, 16);
+    // callouts sit on the curve at a position along it (0.08-0.92); two too close together drop the later one
+    const callouts = [];
+    for (const c of (Array.isArray(v.callouts) ? v.callouts : []).slice(0, 4)) {
+      const at = parseNumber(c && c.at);
+      const text = clip(c && c.text, 18);
+      if (at === null || !text || at < 0.08 || at > 0.92) continue;
+      callouts.push({ at: Math.round(at * 100) / 100, text });
+    }
+    callouts.sort((a, b) => a.at - b.at);
+    const kept = callouts.filter((c, i) => i === 0 || c.at - callouts[i - 1].at >= 0.2).slice(0, 3);
+    if (!formula && !kept.length && !(xLabel && yLabel)) return null; // a bare curve says nothing
+    return { type: 'mathDraw', curve: v.curve, ...(formula ? { formula } : {}), ...(xLabel ? { xLabel } : {}), ...(yLabel ? { yLabel } : {}), callouts: kept };
+  },
 };
 
 /**
@@ -323,6 +352,7 @@ function graphicsPrompt(opts, recent = []) {
     '  - {"type":"worldMap","markers":[{"label":"ঢাকা","lat":23.8,"lon":90.4},{"label":"সিলিকন ভ্যালি","lat":37.4,"lon":-122}],"label":"টাকা কোথায় যায়"}: a flat world map with 2-4 markers (label max 16; lat and lon as numbers) and a dotted route drawn between them in order. label optional (max 60). For countries, trade, outsourcing, supply chains, "from here to there".',
     '  - {"type":"metaphor","kind":"bubble","label":"এআই বাবল"}: one drawn metaphor. kind: castle (a moat or defence, a company that cannot be attacked), bubble (a bubble about to burst, hype), balance (two sides weighed, a trade-off), fire (money burning, losses), bridge (a connection, a transition). label optional (max 60). Only when the narration uses that image.',
     '  - {"type":"timeline","events":[{"when":"২০১৯","text":"প্রথম সংস্করণ"},{"when":"২০২১","text":"বড় আপডেট"},{"when":"২০২৪","text":"সবার জন্য খোলা"}]}: 3-5 dated events. when: a year or a short date (max 12 characters); text: a short phrase of up to 6 words (max 32). Only dates the narration itself gives.',
+    '  - {"type":"mathDraw","curve":"growth","formula":"y = x^2","xLabel":"সময়","yLabel":"ব্যবহারকারী","callouts":[{"at":0.3,"text":"ধীর শুরু"},{"at":0.85,"text":"হঠাৎ লাফ"}]}: a curve that draws itself across two axes, to show the SHAPE of an idea, never real data (use line for real numbers). curve: line (steady rise), fall (steady fall), valley (falls then recovers), hill (rises to a peak then falls), wave (repeating ups and downs), growth (slow start, then explosive), decay (fast drop, then flattens), sCurve (slow start, fast middle, plateau). formula: optional, Latin letters, digits and + - = ( ) only, max 24 characters, ^2 for a square. xLabel and yLabel: what each axis means (max 16 characters each; give both, or a formula, or callouts). callouts: 0-3 short notes (max 18 characters) at a position along the curve, at between 0.1 and 0.9, at least 0.2 apart.',
     '  Never use the same graphic type on two scenes in a row (icon is exempt; a B-roll scene in between is fine).' +
       (recent.length ? ` The last videos relied most on ${recent.join(', ')}: use them less this time.` : ''),
   ];
@@ -338,6 +368,7 @@ module.exports = {
   FIGURE_SCENES,
   CROWD_MODES,
   METAPHOR_KINDS,
+  MATH_CURVES,
   isBangla,
   parseNumber,
   formatNumber,

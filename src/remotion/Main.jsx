@@ -32,7 +32,7 @@ import { STORY_RENDERED } from './Cast';
 import { DRAMA_RENDERED } from './drama';
 import { PHONE_RENDERED } from './phone';
 import { EXAM_FULL_CARD } from './exam';
-import { COUNT_FRAMES, ITEM_STAGGER } from './library/timing';
+import { COUNT_FRAMES, ITEM_STAGGER, MATH_DRAW_FRAMES } from './library/timing';
 import { MotionBg, Overlays, Particles } from './Backgrounds';
 import { Captions, HeadlineCard } from './Text';
 import { EmojiPop, LeakAt, Sfx } from './Effects';
@@ -469,6 +469,7 @@ const cueFrames = (scene, start, at) => {
     if (v.type === 'list') return each(v.items, 4);
     if (v.type === 'bars') return each(v.bars, 6);
     if (v.type === 'timeline') return each(v.events, 6);
+    if (v.type === 'mathDraw') return (v.callouts || []).slice(0, 3).map((c) => start + VISUAL_START + 6 + Math.round(MATH_DRAW_FRAMES * c.at));
     if (v.type === 'phoneApps') return (v.apps || []).slice(0, 4).map((_, i) => start + VISUAL_START + 6 + i * ITEM_STAGGER);
     if (v.type === 'orgTree') return (v.children || []).slice(0, 4).map((_, i) => start + VISUAL_START + 20 + i * ITEM_STAGGER);
     if (v.type === 'iconGrid') return each(v.cards, 4);

@@ -8,9 +8,10 @@ import { Bars } from './Bars';
 import { LineChart } from './LineChart';
 import { Donut } from './Donut';
 import { Timeline } from './Timeline';
+import { MathDraw } from './MathDraw';
 
 /** Library graphic types that have a component. A test keeps this in step with src/graphics.js. */
-export const LIBRARY_RENDERED = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor'];
+export const LIBRARY_RENDERED = ['bigNumber', 'bars', 'line', 'donut', 'timeline', 'hero3d', 'phoneApps', 'wireframe', 'orgTree', 'priceTag', 'iconGrid', 'figures', 'crowd', 'cityscape', 'worldMap', 'metaphor', 'mathDraw'];
 
 /** One validated library graphic (shapes: src/graphics.js). null for a type without a component. */
 export const LibraryVisual = ({ visual, accent, isShort, start }) => {
@@ -46,6 +47,8 @@ export const LibraryVisual = ({ visual, accent, isShort, start }) => {
       return <WorldMap {...props} />;
     case 'metaphor':
       return <Metaphor {...props} />;
+    case 'mathDraw':
+      return <MathDraw {...props} />;
     case 'hero3d':
       return <Hero3D object={visual.object} label={visual.label} accent={accent} isShort={isShort} start={start} />;
     default:

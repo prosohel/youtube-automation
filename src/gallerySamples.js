@@ -99,6 +99,20 @@ module.exports = [
     },
   },
   {
+    name: 'mathDraw',
+    visual: {
+      type: 'mathDraw',
+      curve: 'sCurve',
+      formula: 'y = x^2 + 2x - 1',
+      xLabel: 'সময়ের সাথে সাথে',
+      yLabel: 'ব্যবহারকারী',
+      callouts: [
+        { at: 0.28, text: 'ধীর শুরু শুরু' },
+        { at: 0.72, text: 'হঠাৎ বড় লাফ' },
+      ],
+    },
+  },
+  {
     name: 'timeline',
     visual: {
       type: 'timeline',

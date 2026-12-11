@@ -294,3 +294,26 @@ test('cfg.hero3d: off with software WebGL, on with a GPU backend, HERO3D forces 
   assert.equal(load({ REMOTION_GL: 'swangle', HERO3D: 'true' }), true);
   assert.equal(load({ REMOTION_GL: 'angle', HERO3D: 'false' }), false);
 });
+
+test('mathDraw keeps a known curve with a caption, labels or callouts; cleans the formula; spaces the callouts', () => {
+  const ok = G.validateVisual({ type: 'mathDraw', curve: 'sCurve', formula: 'y = x^2 - 4', xLabel: 'সময়', yLabel: 'দাম', callouts: [{ at: 0.7, text: 'লাফ' }, { at: 0.3, text: 'শুরু' }, { at: 0.35, text: 'খুব কাছে' }] }, ON);
+  assert.deepEqual(ok, { type: 'mathDraw', curve: 'sCurve', formula: 'y = x² - 4', xLabel: 'সময়', yLabel: 'দাম', callouts: [{ at: 0.3, text: 'শুরু' }, { at: 0.7, text: 'লাফ' }] });
+  // an unknown curve, or a bare curve with nothing to say, is a plain icon
+  assert.equal(G.validateVisual({ type: 'mathDraw', curve: 'zigzag', formula: 'y = x' }, ON).type, 'icon');
+  assert.equal(G.validateVisual({ type: 'mathDraw', curve: 'line', xLabel: 'সময়' }, ON).type, 'icon');
+  // a caption with TeX, a dollar or letters outside the plain set is dropped; the graphic stays when it has labels
+  const v = G.validateVisual({ type: 'mathDraw', curve: 'hill', formula: '$\\frac{1}{2}$', xLabel: 'দাম', yLabel: 'বিক্রি' }, ON);
+  assert.equal(v.type, 'mathDraw');
+  assert.equal('formula' in v, false);
+  assert.equal('formula' in G.validateVisual({ type: 'mathDraw', curve: 'hill', formula: 'y = '.padEnd(30, 'x'), callouts: [{ at: 0.5, text: 'চূড়া' }] }, ON), false);
+  // callouts too near either end are dropped
+  assert.deepEqual(G.validateVisual({ type: 'mathDraw', curve: 'hill', callouts: [{ at: 0.02, text: 'ক' }, { at: 0.5, text: 'চূড়া' }] }, ON).callouts, [{ at: 0.5, text: 'চূড়া' }]);
+});
+
+test('mathDraw curves match the MathDraw component, and its sound cues follow the callouts', () => {
+  const src = readRemotion('library/MathDraw.jsx');
+  const listed = [...src.match(/MATH_CURVES = \[([^\]]*)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(listed, [...G.MATH_CURVES].sort());
+  for (const c of G.MATH_CURVES) assert.match(src, new RegExp(`\\b${c}:`), `${c} has a function`);
+  assert.match(readRemotion('Main.jsx'), /v\.type === 'mathDraw'\) return \(v\.callouts/);
+});
