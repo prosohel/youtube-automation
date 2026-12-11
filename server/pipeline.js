@@ -21,6 +21,8 @@ function realDeps() {
     // opts.log receives the reason when no question is usable (the pipeline puts it in the video's log).
     findQuestions: (category, opts) => require('../src/questions').findQuestions(category, opts),
     writeScript: (topic) => require('../src/script').writeScript(topic),
+    // DIRECTOR_PASS: Claude re-plans transitions, camera moves and sound cues with the whole script in view (never throws).
+    directScript: (script, opts) => require('../src/director').withDirection(script, opts),
     // Phone tutorial: the script of a video made from the owner's screenshots (paths, in order).
     writeTutorialScript: (topicInfo, files, opts) => require('../src/tutorial').writeTutorialScript(topicInfo, files, opts),
     // Phone tutorial recorded by Claude on the emulator (src/emulate.js): the screenshots land in opts.outDir.
@@ -152,6 +154,8 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
     let script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
     // Drama: a second call draws scenery and props for this story; it never fails the video (src/dramaAssets.js).
     if (cfg.scriptMode === 'drama' && cfg.dramaAssets && !questionVideo && !tutorial) script = await require('../src/dramaAssets').withAssets(script);
+    // Director pass: idea and essay videos only (story and drama have their own motion, exam and tutorial cards their own pacing).
+    if (cfg.directorPass && deps.directScript && !questionVideo && !tutorial && !['story', 'drama'].includes(cfg.scriptMode)) script = await deps.directScript(script, cfg);
     if (tutorial && !script.scenes.some((s) => s.visual && s.visual.type === 'phone')) throw new Error('No step could be drawn from the screenshots: check they show the steps, then Retry');
     // Story and drama videos always wear their own theme (the CLI does the same in src/index.js); a tutorial never does.
     const modeTheme = require('../src/style').modeTheme(cfg.scriptMode);

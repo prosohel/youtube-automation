@@ -75,6 +75,8 @@ const cfg = (module.exports = {
   directGraphics: (process.env.DIRECT_GRAPHICS || 'true').toLowerCase() !== 'false',
   // Drama mode: a second Claude call draws scenery and props for the story (src/dramaAssets.js). Off = the library places only.
   dramaAssets: (process.env.DRAMA_ASSETS || 'true').toLowerCase() !== 'false',
+  // Director pass: a second call that re-plans every scene's transition, camera and sound cues with the whole video in view (src/director.js). Off by default.
+  directorPass: (process.env.DIRECTOR_PASS || 'false').toLowerCase() === 'true',
   // The thumbnail: '' = Claude picks the style per video, or one of src/thumbnail.js STYLES for every video.
   thumbStyle: (process.env.THUMB_STYLE || '').trim(),
   // Open the video with the thumbnail (TikTok uses that frame as the cover). false = the old title card.

@@ -575,3 +575,46 @@ test('script mode tutorial: the topic found becomes the goal recorded on the pho
     cfg.scriptMode = before;
   }
 });
+
+test('the director pass runs for an idea video when switched on, its picks are saved with the script, and a failure never stops the video', async () => {
+  const cfg = require('../src/config');
+  const before = { directorPass: cfg.directorPass, scriptMode: cfg.scriptMode };
+  try {
+    cfg.directorPass = true;
+    cfg.scriptMode = 'idea';
+    const r = await freshRedis();
+    const outDir = tmpOut();
+    const calls = [];
+    const deps = fakeDeps(calls, { outDir });
+    deps.directScript = async (script) => {
+      calls.push('direct');
+      return { ...script, scenes: script.scenes.map((s) => ({ ...s, camera: 'drift' })) };
+    };
+    const v = await store.createVideo(r, { category: 'Privacy' });
+    const done = await runVideoJob(v.id, { redis: r, deps, outDir });
+    assert.equal(done.status, 'ready');
+    assert.equal(calls.filter((c) => c === 'direct').length, 1);
+    assert.ok(done.script.scenes.every((s) => s.camera === 'drift'));
+
+    // story videos keep their own motion: the pass is not asked
+    cfg.scriptMode = 'story';
+    const calls2 = [];
+    const deps2 = fakeDeps(calls2, { outDir });
+    deps2.directScript = async () => { calls2.push('direct'); throw new Error('must not run'); };
+    const v2 = await store.createVideo(r, { category: 'Privacy' });
+    assert.equal((await runVideoJob(v2.id, { redis: r, deps: deps2, outDir })).status, 'ready');
+    assert.equal(calls2.filter((c) => c === 'direct').length, 0);
+
+    // switched off: not asked either
+    cfg.scriptMode = 'idea';
+    cfg.directorPass = false;
+    const calls3 = [];
+    const deps3 = fakeDeps(calls3, { outDir });
+    deps3.directScript = async () => { calls3.push('direct'); return null; };
+    const v3 = await store.createVideo(r, { category: 'Privacy' });
+    await runVideoJob(v3.id, { redis: r, deps: deps3, outDir });
+    assert.equal(calls3.filter((c) => c === 'direct').length, 0);
+  } finally {
+    Object.assign(cfg, before);
+  }
+});

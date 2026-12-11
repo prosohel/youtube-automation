@@ -61,6 +61,7 @@ const SETTINGS_SCHEMA = [
   { key: 'DIRECT_CAMERA', cfg: 'directCamera', group: 'visuals', subgroup: 'claude', type: 'boolean', default: true, label: 'Camera moves', hint: "Off: the theme's own camera." },
   { key: 'DIRECT_GRAPHICS', cfg: 'directGraphics', group: 'visuals', subgroup: 'claude', type: 'boolean', default: true, label: 'Graphics', hint: 'Off: only icon, stat, list and compare.' },
   { key: 'DRAMA_ASSETS', cfg: 'dramaAssets', group: 'visuals', subgroup: 'claude', type: 'boolean', default: true, label: 'Drama scenery', hint: 'Drama mode: Claude draws extra scenery and props for each story (a rickshaw, a tea stall, a tree) in a second call. Off: the built-in places only. A failed call never stops the video.' },
+  { key: 'DIRECTOR_PASS', cfg: 'directorPass', group: 'visuals', subgroup: 'claude', type: 'boolean', default: false, label: 'Director pass', hint: 'A second Claude call re-plans every scene\'s transition, camera and sound cues with the whole video in view. One more call per video; a failed call never stops it. Not used for exam, tutorial, story or drama videos.' },
   {
     key: 'THUMB_STYLE', scope: 'brand', cfg: 'thumbStyle', group: 'visuals', type: 'enum', options: ['', ...THUMB_STYLES], default: '', label: 'Thumbnail style',
     optionLabels: { bigText: 'Big text', versus: 'Versus (two sides)', question: 'Question', number: 'Big number', warning: 'Warning', arrow: 'Before / after', reaction: 'Reaction face', paper: 'Paper note' },
