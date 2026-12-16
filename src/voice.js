@@ -9,6 +9,10 @@ const EDGE_HELPER = path.join(__dirname, 'edgeWords.py');
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 let helperWarned = false; // say once per run why Edge word timings are missing
 
+const CARTESIA_MODEL = 'sonic-3.6';
+const CARTESIA_VERSION = '2026-08-14';
+const CARTESIA_LANGUAGES = [['bn', /bangla|bengali|\bbn\b/i], ['en', /english|\ben\b/i], ['hi', /hindi|\bhi\b/i]];
+
 async function audioDuration(file) {
   const out = await run('ffprobe', [
     '-v', 'error',
@@ -114,6 +118,53 @@ async function elevenTts(text, file) {
   return { words: wordsFromCharacters(a.characters.slice(skip), (a.character_start_times_seconds || []).slice(skip)) };
 }
 
+/**
+ * Cartesia Sonic (supports Bengali). Only its streaming route returns word timings, and only with raw audio,
+ * so the PCM is collected and ffmpeg turns it into the scene's MP3. ElevenLabs' delivery tags are not sent.
+ */
+async function cartesiaTts(text, file) {
+  const language = CARTESIA_LANGUAGES.find(([, re]) => re.test(cfg.language || ''));
+  const res = await fetch('https://api.cartesia.ai/tts/sse', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${cfg.cartesiaKey}`, 'Cartesia-Version': CARTESIA_VERSION, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model_id: CARTESIA_MODEL,
+      transcript: text,
+      voice: { id: cfg.cartesiaVoiceId },
+      ...(language ? { language: language[0] } : {}),
+      output_format: { container: 'raw', encoding: 'pcm_s16le', sample_rate: 44100 },
+      add_timestamps: true,
+      generation_config: { speed: cfg.cartesiaSpeed },
+    }),
+  });
+  const stream = await res.text();
+  if (!res.ok) throw new Error(`Cartesia ${res.status}: ${stream.slice(0, 300)}`);
+
+  const audio = [];
+  const words = [];
+  let done = false;
+  for (const line of stream.split('\n')) {
+    if (!line.startsWith('data:')) continue;
+    const event = JSON.parse(line.slice(5));
+    if (event.type === 'error') throw new Error(`Cartesia: ${event.title}: ${event.message}`);
+    if (event.type === 'chunk') audio.push(Buffer.from(event.data, 'base64'));
+    if (event.type === 'done') done = true;
+    const w = event.word_timestamps;
+    if (w) w.words.forEach((word, n) => words.push({ text: word, start: w.start[n] }));
+  }
+  // A stream cut off half way would otherwise become a clip that stops mid-sentence.
+  if (!done || !audio.length) throw new Error('Cartesia returned incomplete audio');
+
+  const pcmFile = `${file}.pcm`;
+  fs.writeFileSync(pcmFile, Buffer.concat(audio));
+  try {
+    await run('ffmpeg', ['-y', '-v', 'error', '-f', 's16le', '-ar', '44100', '-ac', '1', '-i', pcmFile, '-b:a', '128k', file]);
+  } finally {
+    fs.rmSync(pcmFile, { force: true });
+  }
+  return { words };
+}
+
 function pickProvider() {
   const p = cfg.ttsProvider;
   if (p === 'google' || (p === 'auto' && cfg.googleTtsKey)) {
@@ -123,6 +174,10 @@ function pickProvider() {
   if (p === 'elevenlabs' || (p === 'auto' && cfg.elevenKey && cfg.elevenVoiceId)) {
     if (!cfg.elevenKey || !cfg.elevenVoiceId) throw new Error('TTS_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID');
     return { name: `ElevenLabs ${cfg.elevenModel}`, fn: elevenTts };
+  }
+  if (p === 'cartesia') {
+    if (!cfg.cartesiaKey || !cfg.cartesiaVoiceId) throw new Error('TTS_PROVIDER=cartesia needs CARTESIA_API_KEY and CARTESIA_VOICE_ID');
+    return { name: `Cartesia ${CARTESIA_MODEL}`, fn: cartesiaTts };
   }
   return edgeProvider();
 }

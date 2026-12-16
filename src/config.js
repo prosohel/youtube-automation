@@ -98,6 +98,9 @@ const cfg = (module.exports = {
   elevenSimilarity: Number(process.env.ELEVENLABS_SIMILARITY ?? 0.75),
   // Delivery tags sent before each scene (v3/v4 audio tags, not spoken). Set ELEVENLABS_STYLE_TAGS= (empty) to turn off.
   elevenStyleTags: process.env.ELEVENLABS_STYLE_TAGS ?? '[confident] [authoritative]',
+  cartesiaKey: process.env.CARTESIA_API_KEY,
+  cartesiaVoiceId: process.env.CARTESIA_VOICE_ID,
+  cartesiaSpeed: Number(process.env.CARTESIA_SPEED || 1),
   // "written = spoken" lines from the dashboard (Voice card): how the voice should read a word.
   pronunciationFixes: [],
   captionFont: process.env.CAPTION_FONT || 'DejaVu Sans',

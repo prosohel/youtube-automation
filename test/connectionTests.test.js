@@ -53,3 +53,17 @@ test('platform tests need a brand and use its settings', async () => {
   // A shared service still needs no brand.
   assert.deepEqual(await testService('pixabay', r, { fetch: async () => assert.fail('no key') }), { ok: false, detail: 'No Pixabay API key saved' });
 });
+
+test('cartesia test checks the shared key without returning it', async (t) => {
+  const r = await freshRedis(t);
+  assert.deepEqual(await testService('cartesia', r, { fetch: async () => assert.fail('no call without a key') }), { ok: false, detail: 'No Cartesia API key saved' });
+  await settings.saveSettings(r, { CARTESIA_API_KEY: 'ck-secret' });
+  let seen;
+  const fetch = async (url, opts) => {
+    seen = { url, headers: opts.headers };
+    return { ok: true, json: async () => ({ data: [{ id: 'v' }] }) };
+  };
+  assert.deepEqual(await testService('cartesia', r, { fetch }), { ok: true, detail: 'Key works' });
+  assert.equal(seen.url, 'https://api.cartesia.ai/voices?limit=1');
+  assert.equal(seen.headers.Authorization, 'Bearer ck-secret');
+});

@@ -9,7 +9,7 @@ import Brands from './Brands.jsx';
 const GROUPS = [
   { id: 'ai', title: 'AI models', sub: 'Who finds topics and writes scripts.', tests: [['claude', 'Test Claude']],
     note: 'Inside Docker, Claude Code has no browser login: run "claude setup-token" in a terminal on this PC and paste the token here. Or switch to the Anthropic API.' },
-  { id: 'voice', title: 'Voice', sub: 'Narration for every scene. If the main voice fails, the whole video is redone with the free Edge voice.', tests: [['elevenlabs', 'Test ElevenLabs']] },
+  { id: 'voice', title: 'Voice', sub: 'Narration for every scene. If the main voice fails, the whole video is redone with the free Edge voice.', tests: [['elevenlabs', 'Test ElevenLabs'], ['cartesia', 'Test Cartesia']] },
   { id: 'visuals', title: 'B-roll and visuals', sub: 'Your clips in the footage folder are used first, then stock sites.', tests: [['pixabay', 'Test Pixabay'], ['pexels', 'Test Pexels']] },
   { id: 'storage', title: 'Video storage', sub: 'Where finished videos are kept. Cloudflare R2: 10 GB free, no download fees; the dashboard streams from it and local copies expire after publishing.', tests: [['r2', 'Test R2']] },
   // The apps below are shared by every brand; each brand signs in to its own accounts on its card under Brands.
@@ -22,6 +22,7 @@ const GROUPS = [
 const KEY_ROWS = [
   { id: 'claude', group: 'ai', mono: 'AI', name: 'Claude', test: 'claude', keys: (v) => (v.LLM_PROVIDER === 'api' ? ['ANTHROPIC_API_KEY'] : ['CLAUDE_CODE_OAUTH_TOKEN']) },
   { id: 'elevenlabs', group: 'voice', mono: 'EL', name: 'ElevenLabs voice', test: 'elevenlabs', keys: () => ['ELEVENLABS_API_KEY'] },
+  { id: 'cartesia', group: 'voice', mono: 'CA', name: 'Cartesia voice', test: 'cartesia', keys: () => ['CARTESIA_API_KEY'] },
   { id: 'pixabay', group: 'visuals', mono: 'PB', name: 'Pixabay footage', test: 'pixabay', keys: () => ['PIXABAY_API_KEY'] },
   { id: 'pexels', group: 'visuals', mono: 'PX', name: 'Pexels footage', test: 'pexels', keys: () => ['PEXELS_API_KEY'] },
   { id: 'r2', group: 'storage', mono: 'R2', name: 'Cloudflare R2 storage', test: 'r2', keys: () => ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'], unused: (v) => v.STORAGE !== 'r2' },
@@ -139,13 +140,13 @@ export function Field({ spec, value, draft, setDraft, values, effective, lang, i
       </label>
     );
   }
-  // A 0-1 setting is a slider read as a percentage, the way ElevenLabs shows it.
-  if (spec.type === 'number' && spec.max === 1) {
+  // A number with a range is a slider. 0-1 reads as a percentage (as ElevenLabs shows it), others as a multiplier.
+  if (spec.type === 'number' && spec.max !== undefined) {
     return (
       <label className="field">
         <span className="in-label-row">
           {spec.label}
-          <strong>{Math.round(Number(v) * 100)}%</strong>
+          <strong>{spec.max === 1 ? `${Math.round(Number(v) * 100)}%` : `${Number(v)}×`}</strong>
         </span>
         <input type="range" min={spec.min} max={spec.max} step={spec.step} value={v} disabled={blocked} onChange={(e) => set(Number(e.target.value))} />
         {spec.hint && <span className="hint">{spec.hint}</span>}

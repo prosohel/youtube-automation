@@ -23,7 +23,7 @@ const SETTINGS_SCHEMA = [
   { key: 'CLAUDE_CODE_OAUTH_TOKEN', cfg: 'claudeOauthToken', group: 'ai', type: 'string', secret: true, default: '', label: 'Claude Code token' },
   { key: 'ANTHROPIC_API_KEY', cfg: 'anthropicKey', group: 'ai', type: 'string', secret: true, default: '', label: 'Anthropic API key' },
   // Voice
-  { key: 'TTS_PROVIDER', scope: 'brand', cfg: 'ttsProvider', group: 'voice', type: 'enum', options: ['auto', 'elevenlabs', 'google', 'edge'], default: 'auto', label: 'Voice provider' },
+  { key: 'TTS_PROVIDER', scope: 'brand', cfg: 'ttsProvider', group: 'voice', type: 'enum', options: ['auto', 'elevenlabs', 'cartesia', 'google', 'edge'], default: 'auto', label: 'Voice provider', hint: 'auto = Google, then ElevenLabs, then Edge, by the keys set. Cartesia is used only when picked here.' },
   { key: 'ELEVENLABS_API_KEY', cfg: 'elevenKey', group: 'voice', type: 'string', secret: true, default: '', label: 'ElevenLabs API key' },
   { key: 'ELEVENLABS_VOICE_ID', scope: 'brand', cfg: 'elevenVoiceId', group: 'voice', type: 'string', default: '', label: 'ElevenLabs voice ID' },
   {
@@ -33,6 +33,9 @@ const SETTINGS_SCHEMA = [
   { key: 'ELEVENLABS_STABILITY', scope: 'brand', cfg: 'elevenStability', group: 'voice', type: 'number', min: 0, max: 1, step: 0.05, default: 0.5, label: 'ElevenLabs stability', hint: 'Lower = more expressive. Higher = steadier pronunciation, but flatter.' },
   { key: 'ELEVENLABS_SIMILARITY', scope: 'brand', cfg: 'elevenSimilarity', group: 'voice', type: 'number', min: 0, max: 1, step: 0.05, default: 0.75, label: 'ElevenLabs similarity', hint: 'How closely the voice sticks to the original recording.' },
   { key: 'ELEVENLABS_STYLE_TAGS', scope: 'brand', cfg: 'elevenStyleTags', group: 'voice', type: 'string', default: '[confident] [authoritative]', label: 'Delivery tags' },
+  { key: 'CARTESIA_API_KEY', cfg: 'cartesiaKey', group: 'voice', type: 'string', secret: true, default: '', label: 'Cartesia API key' },
+  { key: 'CARTESIA_VOICE_ID', scope: 'brand', cfg: 'cartesiaVoiceId', group: 'voice', type: 'string', default: '', label: 'Cartesia voice ID', hint: 'From play.cartesia.ai' },
+  { key: 'CARTESIA_SPEED', scope: 'brand', cfg: 'cartesiaSpeed', group: 'voice', type: 'number', min: 0.6, max: 1.5, step: 0.05, default: 1, label: 'Cartesia speed' },
   { key: 'VOICE', scope: 'brand', cfg: 'voice', group: 'voice', type: 'string', default: 'en-US-AndrewNeural', label: 'Edge voice (free fallback)' },
   { key: 'TTS_RATE', scope: 'brand', cfg: 'ttsRate', group: 'voice', type: 'string', default: '-4%', label: 'Edge voice speed' },
   { key: 'GOOGLE_TTS_API_KEY', cfg: 'googleTtsKey', group: 'voice', type: 'string', secret: true, default: '', label: 'Google TTS API key' },

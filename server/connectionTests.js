@@ -33,6 +33,11 @@ async function testService(service, redis, { fetch = globalThis.fetch, brandId }
       const b = await getJson('https://api.elevenlabs.io/v1/user/subscription', { 'xi-api-key': s.ELEVENLABS_API_KEY });
       return { ok: true, detail: `${b.tier} plan · ${n(b.character_count)} / ${n(b.character_limit)} credits used` };
     }
+    case 'cartesia': {
+      if (!s.CARTESIA_API_KEY) return { ok: false, detail: 'No Cartesia API key saved' };
+      await getJson('https://api.cartesia.ai/voices?limit=1', { Authorization: `Bearer ${s.CARTESIA_API_KEY}`, 'Cartesia-Version': '2026-08-14' });
+      return { ok: true, detail: 'Key works' };
+    }
     case 'r2': {
       const need = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'].filter((k) => !s[k]);
       if (need.length) return { ok: false, detail: `Missing ${need.join(', ')}` };
