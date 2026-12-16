@@ -1,0 +1,61 @@
+{
+  "bg": {
+    "type": "void",
+    "color": "#1F4652",
+    "spot": false
+  },
+  "dof": 0,
+  "burst": [
+    1330,
+    560,
+    "#5CF2D6"
+  ],
+  "glow": [
+    1330,
+    560,
+    560,
+    "#FFC23C"
+  ],
+  "cast": {
+    "you": {
+      "outfit": "hoodie",
+      "color": "#1E9E96",
+      "skin": "#E3A57A",
+      "hair": "tuft",
+      "hair_color": "#2B1B16"
+    }
+  },
+  "chars": [
+    {
+      "cast": "you",
+      "x": 1330,
+      "y": 1500,
+      "scale": 3.6,
+      "front": true,
+      "pose": "arms_crossed",
+      "expr": "smug"
+    }
+  ],
+  "props_front": [
+    {
+      "type": "sparkle",
+      "x": 1450,
+      "y": 470,
+      "r": 46
+    }
+  ],
+  "text": [
+    "5 SECONDS",
+    "AHEAD."
+  ],
+  "text_xy": [
+    70,
+    40
+  ],
+  "text_size": 230,
+  "badge": "EP 1",
+  "badge_xy": [
+    1760,
+    930
+  ]
+}

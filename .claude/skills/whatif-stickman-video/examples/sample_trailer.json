@@ -1,0 +1,1371 @@
+{
+  "title": "THE LAST SIX - Official Trailer (original animated short)",
+  "fps": 30,
+  "character_style": "signature",
+  "voices": {
+    "narrator": {
+      "piper": "en_US-ryan-high"
+    },
+    "archivist": {
+      "piper": "en_GB-alan-medium"
+    },
+    "kai": {
+      "piper": "en_US-john-medium"
+    },
+    "dash": {
+      "piper": "en_US-bryce-medium"
+    },
+    "brick": {
+      "piper": "en_US-hfc_male-medium"
+    },
+    "wisp": {
+      "piper": "en_US-amy-medium"
+    },
+    "echo": {
+      "piper": "en_US-kristin-medium"
+    },
+    "tink": {
+      "piper": "en_US-hfc_female-medium"
+    }
+  },
+  "cast": {
+    "kai": {
+      "outfit": "hoodie",
+      "color": "#1E9E96",
+      "skin": "#E3A57A",
+      "hair": "tuft",
+      "hair_color": "#2B1B16",
+      "pants": "#26324A"
+    },
+    "dash": {
+      "outfit": "tee",
+      "color": "#FFC23C",
+      "print_color": "#1B1530",
+      "skin": "#8A5638",
+      "hair": "spiky",
+      "hair_color": "#14110F",
+      "mask": "#1B1530",
+      "pants": "#3B3A36"
+    },
+    "brick": {
+      "outfit": "jacket",
+      "color": "#F2994A",
+      "shirt": "#3B3A36",
+      "skin": "#B97A52",
+      "hair": "curly",
+      "hair_color": "#2B1B16",
+      "pants": "#44475A",
+      "scale": 1.3
+    },
+    "wisp": {
+      "outfit": "tee",
+      "color": "#E9F7F4",
+      "print_color": "#5CF2D6",
+      "skin": "#F2C9A5",
+      "hair": "long",
+      "hair_color": "#E2B866",
+      "cape": "#5CF2D6",
+      "pants": "#1F3B3A"
+    },
+    "echo": {
+      "outfit": "cardigan",
+      "color": "#E84393",
+      "skin": "#D99A6C",
+      "hair": "ponytail",
+      "hair_color": "#3A2620",
+      "glasses": true,
+      "pants": "#3D2C3E"
+    },
+    "tink": {
+      "outfit": "jacket",
+      "color": "#00B8D9",
+      "shirt": "#F2EEE6",
+      "skin": "#F6D7BA",
+      "hair": "cap",
+      "cap_color": "#FF6B4A",
+      "pants": "#2E2A3A"
+    },
+    "archivist": {
+      "outfit": "suit",
+      "color": "#7B4DFF",
+      "skin": "#2A1F4A",
+      "eyes": "glow",
+      "eye_color": "#C9A2FF",
+      "cape": "#120C22",
+      "outline": "#07040E",
+      "pants": "#120C22",
+      "shoes": "#120C22",
+      "shadow": false,
+      "hair": null
+    }
+  },
+  "music": {
+    "file": "music/score.wav",
+    "volume": 0.55
+  },
+  "scenes": [
+    {
+      "id": "t01",
+      "chapter": "Every world has an ending",
+      "bg": {
+        "type": "flat",
+        "colors_v": [
+          "#000000",
+          "#000000"
+        ]
+      },
+      "dof": 0,
+      "vignette": 0,
+      "lead": 0.6,
+      "tail": 0.6,
+      "fade_in": 0.8,
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "Every world has an ending.",
+          "speed": 0.85
+        }
+      ],
+      "hud": [
+        {
+          "type": "card",
+          "text": "EVERY WORLD HAS AN ENDING.",
+          "bg": "#000000",
+          "color": "#F4EEE6",
+          "size": 84,
+          "show": [
+            0.2,
+            "end"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "bg": {
+        "type": "skyline",
+        "palette": "storm",
+        "seed": 12
+      },
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "Ours... arrived early.",
+          "speed": 0.85
+        }
+      ],
+      "tail": 1.2,
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.0
+          ],
+          [
+            "end",
+            1.12
+          ]
+        ],
+        "center": [
+          [
+            0,
+            [
+              960,
+              600
+            ]
+          ],
+          [
+            "end",
+            [
+              1100,
+              460
+            ]
+          ]
+        ],
+        "shake": [
+          [
+            "L0+0.8",
+            "L0+1.8",
+            16
+          ]
+        ]
+      },
+      "items": [
+        {
+          "type": "glow",
+          "x": 1200,
+          "y": 260,
+          "r": 700,
+          "color": "#9C7CFF",
+          "strength": 0.0,
+          "z": 1,
+          "anim": [
+            {
+              "p": "alpha",
+              "t": [
+                0,
+                0.1
+              ],
+              "to": 1
+            }
+          ]
+        },
+        {
+          "type": "glow",
+          "x": 1200,
+          "y": 260,
+          "r": 520,
+          "color": "#C9A2FF",
+          "strength": 0.75,
+          "z": 1,
+          "show": [
+            "L0+0.7",
+            "end"
+          ]
+        },
+        {
+          "type": "line",
+          "x": 1200,
+          "y": 260,
+          "color": "#F1E6FF",
+          "width": 7,
+          "z": 2,
+          "show": [
+            "L0+0.7",
+            "end"
+          ],
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              -90,
+              60
+            ],
+            [
+              -60,
+              140
+            ],
+            [
+              -170,
+              230
+            ],
+            [
+              -150,
+              330
+            ]
+          ]
+        },
+        {
+          "type": "line",
+          "x": 1200,
+          "y": 260,
+          "color": "#F1E6FF",
+          "width": 6,
+          "z": 2,
+          "show": [
+            "L0+0.8",
+            "end"
+          ],
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              110,
+              -40
+            ],
+            [
+              150,
+              40
+            ],
+            [
+              290,
+              20
+            ],
+            [
+              360,
+              110
+            ]
+          ]
+        },
+        {
+          "type": "line",
+          "x": 1200,
+          "y": 260,
+          "color": "#F1E6FF",
+          "width": 5,
+          "z": 2,
+          "show": [
+            "L0+0.9",
+            "end"
+          ],
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              30,
+              120
+            ],
+            [
+              120,
+              170
+            ],
+            [
+              100,
+              280
+            ]
+          ]
+        }
+      ],
+      "fx": {
+        "flash": [
+          "L0+0.7"
+        ],
+        "tint": [
+          "#3A1F7A",
+          0.18
+        ]
+      }
+    },
+    {
+      "id": "t03",
+      "chapter": "The Archivist",
+      "bg": {
+        "type": "void",
+        "color": "#1A1230",
+        "spot": false
+      },
+      "lines": [
+        {
+          "who": "archivist",
+          "text": "I have read every page of your story.",
+          "speed": 0.8
+        },
+        {
+          "who": "archivist",
+          "text": "And I have chosen... the last one.",
+          "speed": 0.8,
+          "gap": 0.5
+        }
+      ],
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.0
+          ],
+          [
+            "end",
+            1.1
+          ]
+        ],
+        "center": [
+          [
+            0,
+            [
+              960,
+              540
+            ]
+          ],
+          [
+            "end",
+            [
+              960,
+              470
+            ]
+          ]
+        ]
+      },
+      "items": [
+        {
+          "type": "glow",
+          "x": 960,
+          "y": 560,
+          "r": 900,
+          "color": "#7B4DFF",
+          "strength": 0.45,
+          "z": 1
+        },
+        {
+          "cast": "archivist",
+          "x": 960,
+          "y": 1760,
+          "scale": 4.3,
+          "front": true,
+          "pose": "stand",
+          "alpha": 0.0,
+          "rim": "#9C7CFF",
+          "anim": [
+            {
+              "p": "alpha",
+              "t": [
+                0,
+                1.8
+              ],
+              "to": 1,
+              "ease": "in"
+            }
+          ]
+        }
+      ],
+      "fx": {
+        "tint": [
+          "#2A1060",
+          0.15
+        ]
+      }
+    },
+    {
+      "id": "t04",
+      "bg": {
+        "type": "flat",
+        "colors_v": [
+          "#000000",
+          "#000000"
+        ]
+      },
+      "dof": 0,
+      "vignette": 0,
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "Six strangers.",
+          "speed": 0.85
+        }
+      ],
+      "hud": [
+        {
+          "type": "card",
+          "text": "SIX STRANGERS.",
+          "bg": "#000000",
+          "color": "#F4EEE6",
+          "size": 96,
+          "show": [
+            0,
+            "end"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t05",
+      "chapter": "Six strangers",
+      "bg": {
+        "type": "rooftop",
+        "palette": "teal",
+        "seed": 21
+      },
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "No powers in common. No reason to trust each other.",
+          "speed": 0.9
+        }
+      ],
+      "tail": 1.0,
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.12
+          ],
+          [
+            "end",
+            1.0
+          ]
+        ]
+      },
+      "items": [
+        {
+          "cast": "dash",
+          "x": 300,
+          "y": 930,
+          "facing": 1,
+          "pose": "pocket",
+          "expr": "smug",
+          "show": [
+            0.2,
+            "end"
+          ]
+        },
+        {
+          "cast": "echo",
+          "x": 560,
+          "y": 930,
+          "facing": 1,
+          "pose": "arms_crossed",
+          "expr": "neutral",
+          "show": [
+            0.5,
+            "end"
+          ]
+        },
+        {
+          "cast": "kai",
+          "x": 820,
+          "y": 930,
+          "facing": 1,
+          "front": true,
+          "pose": "stand",
+          "expr": "determined",
+          "show": [
+            0.8,
+            "end"
+          ]
+        },
+        {
+          "cast": "brick",
+          "x": 1100,
+          "y": 930,
+          "facing": -1,
+          "front": true,
+          "pose": "arms_crossed",
+          "expr": "angry",
+          "show": [
+            1.1,
+            "end"
+          ]
+        },
+        {
+          "cast": "wisp",
+          "x": 1380,
+          "y": 930,
+          "facing": -1,
+          "pose": "stand",
+          "expr": "worried",
+          "show": [
+            1.4,
+            "end"
+          ]
+        },
+        {
+          "cast": "tink",
+          "x": 1630,
+          "y": 930,
+          "facing": -1,
+          "pose": "phone",
+          "expr": "neutral",
+          "show": [
+            1.7,
+            "end"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t06",
+      "chapter": "Dash",
+      "bg": {
+        "type": "street",
+        "palette": "teal",
+        "seed": 30
+      },
+      "lines": [
+        {
+          "who": "dash",
+          "text": "Try to keep up."
+        }
+      ],
+      "lead": 0.2,
+      "tail": 0.3,
+      "items": [
+        {
+          "cast": "dash",
+          "x": -200,
+          "y": 1010,
+          "scale": 1.3,
+          "run": [
+            [
+              0,
+              3
+            ]
+          ],
+          "expr": "smug",
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                0.2,
+                1.0
+              ],
+              "to": 760,
+              "ease": "out"
+            },
+            {
+              "p": "x",
+              "t": [
+                "L0e-0.3",
+                "L0e"
+              ],
+              "to": 2300,
+              "ease": "in"
+            }
+          ]
+        }
+      ],
+      "fx": {
+        "speed": [
+          [
+            0.1,
+            1.0,
+            0
+          ],
+          [
+            "L0e-0.3",
+            "end",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "t07",
+      "chapter": "Brick",
+      "bg": {
+        "type": "basement",
+        "seed": 4
+      },
+      "lines": [
+        {
+          "who": "brick",
+          "text": "Knock, knock."
+        }
+      ],
+      "lead": 0.2,
+      "tail": 0.8,
+      "camera": {
+        "shake": [
+          [
+            "L0e",
+            "L0e+0.5",
+            22
+          ]
+        ]
+      },
+      "items": [
+        {
+          "cast": "brick",
+          "x": 760,
+          "y": 900,
+          "scale": 1.6,
+          "pose": [
+            [
+              0,
+              "guard"
+            ],
+            [
+              "L0e-0.1",
+              "punch",
+              0.08
+            ]
+          ],
+          "expr": "determined"
+        },
+        {
+          "type": "door",
+          "x": 1240,
+          "y": 900,
+          "w": 150,
+          "h": 300,
+          "color": "#4A4F5C",
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L0e",
+                "L0e+0.6"
+              ],
+              "to": 1900,
+              "ease": "out"
+            },
+            {
+              "p": "rot",
+              "t": [
+                "L0e",
+                "L0e+0.6"
+              ],
+              "to": 75,
+              "ease": "out"
+            }
+          ]
+        }
+      ],
+      "fx": {
+        "flash": [
+          "L0e"
+        ],
+        "speed": [
+          [
+            "L0e",
+            "L0e+0.3",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "t08",
+      "chapter": "Wisp",
+      "bg": {
+        "type": "skyline",
+        "palette": "coral",
+        "seed": 7
+      },
+      "lines": [
+        {
+          "who": "wisp",
+          "text": "Look up."
+        }
+      ],
+      "lead": 0.3,
+      "tail": 0.9,
+      "items": [
+        {
+          "type": "glow",
+          "x": 960,
+          "y": 700,
+          "r": 380,
+          "color": "#5CF2D6",
+          "strength": 0.5,
+          "z": 4,
+          "anim": [
+            {
+              "p": "y",
+              "t": [
+                0,
+                "end"
+              ],
+              "to": 330
+            }
+          ]
+        },
+        {
+          "cast": "wisp",
+          "x": 960,
+          "y": 980,
+          "scale": 1.4,
+          "front": true,
+          "cape_wind": 30,
+          "pose": {
+            "base": "cheer",
+            "bh": -6,
+            "fh": 4,
+            "bk": -18,
+            "fk": -8
+          },
+          "expr": "happy",
+          "anim": [
+            {
+              "p": "y",
+              "t": [
+                0,
+                "end"
+              ],
+              "to": 560,
+              "ease": "inOut"
+            }
+          ]
+        }
+      ],
+      "fx": {
+        "speed": [
+          [
+            0,
+            "end",
+            90
+          ]
+        ]
+      }
+    },
+    {
+      "id": "t09",
+      "chapter": "Echo",
+      "bg": {
+        "type": "void",
+        "color": "#3A1640"
+      },
+      "lines": [
+        {
+          "who": "echo",
+          "text": "I already heard your plan."
+        }
+      ],
+      "lead": 0.3,
+      "tail": 0.6,
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.0
+          ],
+          [
+            "end",
+            1.15
+          ]
+        ],
+        "center": [
+          [
+            0,
+            [
+              960,
+              540
+            ]
+          ],
+          [
+            "end",
+            [
+              960,
+              430
+            ]
+          ]
+        ]
+      },
+      "items": [
+        {
+          "cast": "echo",
+          "x": 960,
+          "y": 1500,
+          "scale": 2.6,
+          "front": true,
+          "pose": "think",
+          "expr": [
+            [
+              0,
+              "closed"
+            ],
+            [
+              "L0+0.4",
+              "smug"
+            ]
+          ],
+          "eyes": "pupil"
+        }
+      ],
+      "fx": {
+        "rings": [
+          [
+            0,
+            "end",
+            960,
+            520,
+            "#FF9FCB"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "t10",
+      "chapter": "Tink",
+      "bg": {
+        "type": "office",
+        "room_palette": "teal",
+        "seed": 2
+      },
+      "lines": [
+        {
+          "who": "tink",
+          "text": "Give me ten seconds."
+        }
+      ],
+      "lead": 0.3,
+      "tail": 0.8,
+      "items": [
+        {
+          "type": "monitor",
+          "x": 1220,
+          "y": 760,
+          "w": 380,
+          "h": 230,
+          "text": "ACCESS: 100%",
+          "text_size": 40,
+          "text_color": "#5CF2D6",
+          "show": [
+            "L0e-0.2",
+            "end"
+          ]
+        },
+        {
+          "type": "monitor",
+          "x": 1220,
+          "y": 760,
+          "w": 380,
+          "h": 230,
+          "text": "LOCKED",
+          "text_size": 40,
+          "text_color": "#FF6B4A",
+          "show": [
+            0,
+            "L0e-0.2"
+          ]
+        },
+        {
+          "cast": "tink",
+          "x": 760,
+          "y": 900,
+          "scale": 1.5,
+          "pose": "phone",
+          "expr": [
+            [
+              0,
+              "determined"
+            ],
+            [
+              "L0e",
+              "smug"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t11",
+      "chapter": "Kai",
+      "bg": {
+        "type": "void",
+        "color": "#1F4652"
+      },
+      "lines": [
+        {
+          "who": "kai",
+          "text": "I only need five."
+        }
+      ],
+      "lead": 0.3,
+      "tail": 1.0,
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.0
+          ],
+          [
+            "end",
+            1.12
+          ]
+        ],
+        "center": [
+          [
+            0,
+            [
+              960,
+              540
+            ]
+          ],
+          [
+            "end",
+            [
+              960,
+              470
+            ]
+          ]
+        ]
+      },
+      "items": [
+        {
+          "cast": "kai",
+          "x": 960,
+          "y": 1300,
+          "scale": 3.0,
+          "front": true,
+          "pose": "arms_crossed",
+          "expr": [
+            [
+              0,
+              "determined"
+            ],
+            [
+              "L0e",
+              "smug"
+            ]
+          ]
+        },
+        {
+          "type": "sparkle",
+          "x": 1000,
+          "y": 498,
+          "r": 40,
+          "show": [
+            "L0e",
+            "end"
+          ]
+        }
+      ],
+      "hud": [
+        {
+          "type": "label",
+          "text": "+5 SECONDS",
+          "x": 960,
+          "y": 140,
+          "size": 46,
+          "bg": "#1E9E96",
+          "show": [
+            "L0e",
+            "end"
+          ]
+        }
+      ],
+      "fx": {
+        "rings": [
+          [
+            "L0e-0.2",
+            "end",
+            960,
+            560,
+            "#5CF2D6"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "t12",
+      "bg": {
+        "type": "flat",
+        "colors_v": [
+          "#000000",
+          "#000000"
+        ]
+      },
+      "dof": 0,
+      "vignette": 0,
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "This time...",
+          "speed": 0.85
+        },
+        {
+          "who": "narrator",
+          "text": "there is no second chance.",
+          "speed": 0.85,
+          "gap": 0.6
+        }
+      ],
+      "hud": [
+        {
+          "type": "card",
+          "text": "THIS TIME",
+          "bg": "#000000",
+          "color": "#F4EEE6",
+          "size": 110,
+          "show": [
+            0,
+            "L0e+0.4"
+          ]
+        },
+        {
+          "type": "card",
+          "text": "THERE IS NO SECOND CHANCE.",
+          "bg": "#000000",
+          "color": "#FFC23C",
+          "size": 84,
+          "show": [
+            "L1",
+            "end"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t13",
+      "chapter": "The last stand",
+      "bg": {
+        "type": "void",
+        "color": "#1A1230",
+        "spot": false
+      },
+      "lines": [
+        {
+          "who": "archivist",
+          "text": "You cannot stop an ending.",
+          "speed": 0.8
+        },
+        {
+          "who": "kai",
+          "text": "Then we write a new one.",
+          "gap": 0.3
+        }
+      ],
+      "tail": 1.4,
+      "camera": {
+        "zoom": [
+          [
+            0,
+            1.0
+          ],
+          [
+            "L1e",
+            1.08
+          ]
+        ],
+        "shake": [
+          [
+            "L1e+0.3",
+            "L1e+1.0",
+            20
+          ]
+        ]
+      },
+      "items": [
+        {
+          "type": "glow",
+          "x": 1450,
+          "y": 520,
+          "r": 800,
+          "color": "#7B4DFF",
+          "strength": 0.4,
+          "z": 1
+        },
+        {
+          "cast": "archivist",
+          "x": 1460,
+          "y": 1300,
+          "scale": 2.6,
+          "facing": -1,
+          "pose": [
+            [
+              0,
+              "stand"
+            ],
+            [
+              "L0",
+              "point",
+              0.3
+            ]
+          ],
+          "rim": "#9C7CFF"
+        },
+        {
+          "cast": "kai",
+          "x": 560,
+          "y": 980,
+          "scale": 1.05,
+          "pose": "ready",
+          "expr": "determined",
+          "run": [
+            [
+              "L1e",
+              "end"
+            ]
+          ],
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e",
+                "end"
+              ],
+              "to": 1000,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "cast": "brick",
+          "x": 380,
+          "y": 1000,
+          "scale": 1.3,
+          "pose": "guard",
+          "expr": "angry",
+          "run": [
+            [
+              "L1e+0.1",
+              "end"
+            ]
+          ],
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e+0.1",
+                "end"
+              ],
+              "to": 820,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "cast": "echo",
+          "x": 240,
+          "y": 960,
+          "scale": 1.0,
+          "pose": "ready",
+          "expr": "determined",
+          "run": [
+            [
+              "L1e+0.2",
+              "end"
+            ]
+          ],
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e+0.2",
+                "end"
+              ],
+              "to": 640,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "cast": "dash",
+          "x": 120,
+          "y": 1010,
+          "scale": 1.0,
+          "pose": "ready",
+          "expr": "smug",
+          "run": [
+            [
+              "L1e",
+              "end"
+            ]
+          ],
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e",
+                "L1e+0.5"
+              ],
+              "to": 1180,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "cast": "tink",
+          "x": 60,
+          "y": 950,
+          "scale": 0.95,
+          "pose": "ready",
+          "expr": "determined",
+          "run": [
+            [
+              "L1e+0.3",
+              "end"
+            ]
+          ],
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e+0.3",
+                "end"
+              ],
+              "to": 420,
+              "ease": "in"
+            }
+          ]
+        },
+        {
+          "cast": "wisp",
+          "x": 400,
+          "y": 560,
+          "scale": 1.0,
+          "pose": "dive",
+          "rot": 70,
+          "cape_wind": 30,
+          "expr": "determined",
+          "z": 11,
+          "anim": [
+            {
+              "p": "x",
+              "t": [
+                "L1e",
+                "end"
+              ],
+              "to": 1100,
+              "ease": "in"
+            }
+          ]
+        }
+      ],
+      "fx": {
+        "speed": [
+          [
+            "L1e",
+            "end",
+            0
+          ]
+        ],
+        "flash": [
+          "L1e+1.2"
+        ],
+        "tint": [
+          "#2A1060",
+          0.12
+        ]
+      }
+    },
+    {
+      "id": "t14",
+      "chapter": "Title",
+      "bg": {
+        "type": "void",
+        "color": "#14102A",
+        "spot": false
+      },
+      "lead": 0.8,
+      "tail": 2.4,
+      "fade_out": 1.2,
+      "lines": [
+        {
+          "who": "narrator",
+          "text": "The Last Six.",
+          "speed": 0.8
+        }
+      ],
+      "items": [
+        {
+          "type": "glow",
+          "x": 960,
+          "y": 520,
+          "r": 760,
+          "color": "#5CF2D6",
+          "strength": 0.25,
+          "z": 1
+        }
+      ],
+      "hud": [
+        {
+          "type": "bigtext",
+          "lines": [
+            "THE LAST",
+            "SIX"
+          ],
+          "colors": [
+            "#FFFFFF",
+            "#FFC23C"
+          ],
+          "x": 960,
+          "y": 400,
+          "size": 190,
+          "tilt": -3,
+          "show": [
+            0.6,
+            "end"
+          ]
+        },
+        {
+          "type": "label",
+          "text": "COMING SOON",
+          "x": 960,
+          "y": 860,
+          "size": 48,
+          "bg": "#1E9E96",
+          "show": [
+            "L0e",
+            "end"
+          ]
+        }
+      ]
+    }
+  ]
+}

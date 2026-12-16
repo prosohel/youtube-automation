@@ -1,0 +1,98 @@
+{
+  "title": "What If You Could See 5 Seconds Ahead? #shorts",
+  "format": "short",
+  "fps": 30,
+  "captions": {"words": 3},
+  "voices": {
+    "narrator": {"elevenlabs": "YOUR_NARRATOR_VOICE_ID", "piper": "en_US-ryan-high"},
+    "rival":    {"elevenlabs": "YOUR_RIVAL_VOICE_ID",    "piper": "en_US-joe-medium"}
+  },
+  "cast": {
+    "you":   {"outfit": "hoodie", "color": "#1E9E96", "skin": "#E3A57A", "hair": "tuft", "hair_color": "#2B1B16", "pants": "#26324A"},
+    "rival": {}
+  },
+  "scenes": [
+    {
+      "id": "h1",
+      "bg": {"type": "kitchen", "palette": "teal", "floor": 1180, "seed": 3},
+      "lead": 0.1,
+      "lines": [{"who": "narrator", "text": "Your phone slips off the table..."},
+                {"who": "narrator", "text": "and your hand is already there.", "gap": 0.1}],
+      "camera": {"zoom": [[0, 1.0], ["L1", 1.15]], "center": [[0, [540, 960]], ["L1", [560, 920]]]},
+      "items": [
+        {"type": "table", "x": 640, "y": 1180, "w": 420, "h": 120, "z": 3},
+        {"type": "phone", "x": 700, "y": 1010, "rot": 0, "z": 4, "screen": "#5CF2D6",
+         "anim": [{"p": "x", "t": ["L0+0.6", "L1+0.1"], "to": 470, "ease": "linear"},
+                  {"p": "y", "t": ["L0+0.6", "L1+0.1"], "to": 1080, "ease": "in"},
+                  {"p": "rot", "t": ["L0+0.6", "L1+0.1"], "to": -60}]},
+        {"cast": "you", "x": 330, "y": 1180, "scale": 1.9, "pose": [[0, "stand"], ["L0+1.0", "catch", 0.15]],
+         "expr": [[0, "neutral"], ["L1", "smug"]]}
+      ],
+      "fx": {"rings": [["L0+0.9", "L1e", 470, 1080, "#5CF2D6"]]}
+    },
+    {
+      "id": "h2",
+      "bg": {"type": "void", "color": "#1F4652"},
+      "lines": [{"who": "narrator", "text": "You see five seconds into the future."},
+                {"who": "narrator", "text": "Everyone else? Zero."}],
+      "items": [{"cast": "you", "x": 540, "y": 1260, "scale": 2.2, "front": true, "pose": "arms_crossed",
+                 "expr": [[0, "neutral"], ["L1", "smug"]]}],
+      "hud": [{"type": "counter", "from": 0, "to": 5.0, "decimals": 1, "suffix": "s", "x": 540, "y": 250,
+               "size": 200, "label": "seconds ahead", "show": ["L0+0.3", "end"], "roll": ["L0+0.3", "L0e"]}]
+    },
+    {
+      "id": "h3",
+      "bg": {"type": "street", "palette": "mint", "horizon": 1150, "seed": 5},
+      "lines": [{"who": "narrator", "text": "A car runs the red light."},
+                {"who": "narrator", "text": "You stepped back... before it even turned the corner."}],
+      "items": [
+        {"cast": "you", "x": 560, "y": 1230, "scale": 1.7, "pose": [[0, "pocket"], ["L0+0.3", {"base": "stand", "lean": -12}]],
+         "expr": "smug", "anim": [{"p": "x", "t": ["L0+0.2", "L0+0.6"], "to": 420, "ease": "out"}]},
+        {"type": "car", "flip": true, "x": 1700, "y": 1330, "scale": 1.1, "z": 12,
+         "anim": [{"p": "x", "t": ["L1", "L1+1.2"], "to": -700, "ease": "linear"}]}
+      ],
+      "fx": {"speed": [["L1", "L1+1.2", 180]]}
+    },
+    {
+      "id": "h4",
+      "bg": {"type": "classroom", "room_palette": "blush", "palette": "mint", "floor": 1180, "windows": 1},
+      "lines": [{"who": "rival", "text": "Rock, paper, scissors!"},
+                {"who": "narrator", "text": "Forty-seven wins in a row."}],
+      "items": [
+        {"cast": "you", "x": 300, "y": 1180, "scale": 1.7, "pose": [[0, "guard"], ["L0e", "punch", 0.12]], "expr": "smug"},
+        {"cast": "rival", "x": 790, "y": 1180, "scale": 1.7, "facing": -1, "pose": [[0, "guard"], ["L0e", "punch", 0.12], ["L1", "facepalm"]],
+         "expr": [[0, "determined"], ["L1", "sad"]]}
+      ],
+      "hud": [{"type": "scoreboard", "text": "47:0", "x": 540, "y": 420, "scale": 0.9, "show": ["L1", "end"]}]
+    },
+    {
+      "id": "h5",
+      "bg": {"type": "stadium", "seed": 8},
+      "lines": [{"who": "narrator", "text": "Penalty kick? You've already watched it... twice."}],
+      "camera": {"zoom": [[0, 1.1], ["L0e", 1.0]], "shake": [["L0e-0.6", "L0e-0.2", 12]]},
+      "items": [
+        {"type": "goal", "x": 540, "y": 1240, "w": 900, "h": 380, "z": 2},
+        {"cast": "you", "x": 540, "y": 1240, "scale": 1.6, "pose": [[0, "ready"], ["L0e-1.0", "dive", 0.2]],
+         "expr": [[0, "determined"], ["L0e-0.6", "smug"]],
+         "anim": [{"p": "x", "t": ["L0e-1.0", "L0e-0.6"], "to": 830, "ease": "out"}, {"p": "rot", "t": ["L0e-1.0", "L0e-0.6"], "to": 70, "ease": "out"},
+                  {"p": "y", "t": ["L0e-1.0", "L0e-0.6"], "to": 1180}]},
+        {"type": "ball", "kind": "soccer", "x": 540, "y": 1500, "r": 34, "z": 12,
+         "anim": [{"p": "x", "t": ["L0e-1.1", "L0e-0.62"], "to": 860, "ease": "linear"}, {"p": "y", "t": ["L0e-1.1", "L0e-0.62"], "to": 1000, "ease": "out"},
+                  {"p": "x", "t": ["L0e-0.62", "L0e+0.4"], "to": 1250, "ease": "out"}, {"p": "y", "t": ["L0e-0.62", "L0e+0.4"], "to": 1300, "ease": "in"}]}
+      ],
+      "fx": {"flash": ["L0e-0.62"]}
+    },
+    {
+      "id": "h6",
+      "bg": {"type": "street", "palette": "midnight", "horizon": 1150, "seed": 9},
+      "fade_out": 0.6,
+      "lines": [{"who": "narrator", "text": "Then one night... the future goes blank."},
+                {"who": "narrator", "text": "Five seconds from now, there's... nothing."},
+                {"who": "narrator", "text": "Part two on the channel."}],
+      "camera": {"zoom": [[0, 1.0], ["L1", 1.35]], "center": [[0, [540, 960]], ["L1", [540, 820]]]},
+      "items": [{"cast": "you", "x": 540, "y": 1230, "scale": 1.9, "front": true, "pose": "stand",
+                 "expr": [[0, "worried"], ["L1", "shock"]], "rim": "#5CF2D6"}],
+      "fx": {"tint": ["#0A1C24", 0.25]}
+    }
+  ]
+}
