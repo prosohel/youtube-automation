@@ -60,8 +60,10 @@ test('ElevenLabs: uses with-timestamps, writes the audio and skips the style tag
   const chars = [...sent];
   const realFetch = global.fetch;
   let url;
-  global.fetch = async (u) => {
+  let request;
+  global.fetch = async (u, opts) => {
     url = u;
+    request = JSON.parse(opts.body);
     return {
       ok: true,
       json: async () => ({
@@ -78,6 +80,31 @@ test('ElevenLabs: uses with-timestamps, writes the audio and skips the style tag
   const res = await pickProvider().fn('এক দুই', file);
   assert.match(url, /\/v1\/text-to-speech\/voice1\/with-timestamps\?output_format=mp3_44100_128$/);
   assert.equal(fs.readFileSync(file, 'utf8'), 'mp3-bytes');
+  assert.equal(request.model_id, 'eleven_v3');
+  assert.deepEqual(request.voice_settings, { stability: cfg.elevenStability, similarity_boost: cfg.elevenSimilarity, use_speaker_boost: true });
   // "[confident] " is 12 characters, so "এক" starts at character 12 and "দুই" at 15.
   assert.deepEqual(res.words, [{ text: 'এক', start: 1.2 }, { text: 'দুই', start: 1.5 }]);
+});
+
+test('with fallback off, a failing paid voice throws its own error instead of switching to Edge', async (t) => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  const voice = require('../src/voice');
+  const saved = { ttsProvider: cfg.ttsProvider, elevenKey: cfg.elevenKey, elevenVoiceId: cfg.elevenVoiceId, googleTtsKey: cfg.googleTtsKey };
+  cfg.applySettings({ ttsProvider: 'elevenlabs', elevenKey: 'k', elevenVoiceId: 'voice1', googleTtsKey: '' });
+  const realFetch = global.fetch;
+  const realWarn = console.warn;
+  const warnings = [];
+  global.fetch = async () => ({ ok: false, status: 401, text: async () => 'bad key' });
+  console.warn = (m) => warnings.push(String(m));
+  t.after(() => {
+    global.fetch = realFetch;
+    console.warn = realWarn;
+    cfg.applySettings(saved);
+  });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vf-'));
+  // fallback: false rethrows the ElevenLabs error and never reaches Edge
+  await assert.rejects(voice.makeVoice([{ narration: 'এক' }], dir, { fallback: false }), /ElevenLabs 401/);
+  assert.equal(warnings.length, 0);
 });

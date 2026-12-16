@@ -327,6 +327,7 @@ h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--heading); }
 .field input, .field select, .field textarea { min-height: 42px; padding: 0 12px; border: 1px solid var(--field); border-radius: 11px; background: var(--field-bg); font-weight: 500; font-size: 13.5px; color: var(--ink); width: 100%; }
 .field textarea { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field input[type="range"] { padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
 .field .hint { font-weight: 500; color: var(--ink-4); font-size: 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px 16px; }
 .toggle-pill { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--field); background: var(--surface); color: var(--ink-2); font-weight: 700; cursor: pointer; }

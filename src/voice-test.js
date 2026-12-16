@@ -14,9 +14,10 @@ const { forSpeech } = require('./pronunciation');
   if (!text) throw new Error('Pass the sentence to speak');
   log(`Written:  ${text}`);
   log(`Spoken:   ${forSpeech(text)}`);
-  const workDir = path.join(cfg.OUT_DIR, 'work', 'voice-test');
+  // A fresh folder every run: the player from the last run still holds its file open on Windows (EBUSY).
+  const workDir = path.join(cfg.OUT_DIR, 'work', 'voice-test', String(Date.now()));
   ensureDir(workDir);
-  const [scene] = await makeVoice([{ narration: text }], workDir, { respell: !raw });
+  const [scene] = await makeVoice([{ narration: text }], workDir, { respell: !raw, fallback: false });
   log(`Audio: ${scene.audioFile} (${scene.duration.toFixed(1)}s)`);
   if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', scene.audioFile], { detached: true, stdio: 'ignore' }).unref();
 })().catch((e) => {

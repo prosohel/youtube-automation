@@ -151,6 +151,15 @@ test('a video may override only the option keys, cleaned like settings; blanks m
   assert.equal(S.videoPrompt('x'.repeat(3000)).length, 2000);
 });
 
+test('ElevenLabs voice settings: a 0-1 range (a percentage typed as 75 is refused) and a model list', () => {
+  const spec = (key) => S.SETTINGS_SCHEMA.find((s) => s.key === key);
+  assert.equal(S.coerce(spec('ELEVENLABS_SIMILARITY'), '0.75'), 0.75);
+  assert.throws(() => S.coerce(spec('ELEVENLABS_SIMILARITY'), '75'), /Invalid value/);
+  assert.throws(() => S.coerce(spec('ELEVENLABS_STABILITY'), -0.1), /Invalid value/);
+  assert.equal(S.coerce(spec('ELEVENLABS_MODEL'), 'eleven_v4'), 'eleven_v4');
+  assert.throws(() => S.coerce(spec('ELEVENLABS_MODEL'), 'eleven_v9'), /Invalid value/);
+});
+
 test('BRAND_KEYS is exactly what each brand keeps for itself', () => {
   const expected = [
     // channel
@@ -159,7 +168,7 @@ test('BRAND_KEYS is exactly what each brand keeps for itself', () => {
     // look
     'THEME', 'VISUALS', 'THUMB_STYLE', 'THUMB_INTRO', 'MUSIC', 'MUSIC_VOLUME', 'DESIGN_MODE', 'DESIGN_MINUTES',
     // voice
-    'TTS_PROVIDER', 'ELEVENLABS_VOICE_ID', 'ELEVENLABS_STYLE_TAGS', 'ELEVENLABS_STABILITY', 'VOICE', 'TTS_RATE', 'GOOGLE_TTS_VOICE',
+    'TTS_PROVIDER', 'ELEVENLABS_VOICE_ID', 'ELEVENLABS_STYLE_TAGS', 'ELEVENLABS_STABILITY', 'ELEVENLABS_SIMILARITY', 'VOICE', 'TTS_RATE', 'GOOGLE_TTS_VOICE',
     // accounts
     'YOUTUBE_TOKEN', 'TIKTOK_ACCESS_TOKEN', 'TIKTOK_REFRESH_TOKEN', 'TIKTOK_PRIVACY', 'FACEBOOK_PAGE_ID', 'FACEBOOK_PAGE_TOKEN', 'INSTAGRAM_USER_ID', 'INSTAGRAM_ACCESS_TOKEN', 'FACEBOOK_TAG_FOLLOWERS',
     // on the video

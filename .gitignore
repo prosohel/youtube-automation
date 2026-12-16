@@ -25,3 +25,4 @@ backups/
 .claude/worktrees/
 .claude/settings.local.json
 /sample
+/bangla-tts

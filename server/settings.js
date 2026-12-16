@@ -26,13 +26,17 @@ const SETTINGS_SCHEMA = [
   { key: 'TTS_PROVIDER', scope: 'brand', cfg: 'ttsProvider', group: 'voice', type: 'enum', options: ['auto', 'elevenlabs', 'google', 'edge'], default: 'auto', label: 'Voice provider' },
   { key: 'ELEVENLABS_API_KEY', cfg: 'elevenKey', group: 'voice', type: 'string', secret: true, default: '', label: 'ElevenLabs API key' },
   { key: 'ELEVENLABS_VOICE_ID', scope: 'brand', cfg: 'elevenVoiceId', group: 'voice', type: 'string', default: '', label: 'ElevenLabs voice ID' },
-  { key: 'ELEVENLABS_MODEL', cfg: 'elevenModel', group: 'voice', type: 'string', default: 'eleven_v3', label: 'ElevenLabs model' },
+  {
+    key: 'ELEVENLABS_MODEL', cfg: 'elevenModel', group: 'voice', type: 'enum', options: ['eleven_v3', 'eleven_v4', 'eleven_v4_turbo'], default: 'eleven_v3', label: 'ElevenLabs model',
+    optionLabels: { eleven_v3: 'Eleven v3', eleven_v4: 'Eleven v4', eleven_v4_turbo: 'Eleven v4 Turbo' },
+  },
+  { key: 'ELEVENLABS_STABILITY', scope: 'brand', cfg: 'elevenStability', group: 'voice', type: 'number', min: 0, max: 1, step: 0.05, default: 0.5, label: 'ElevenLabs stability', hint: 'Lower = more expressive. Higher = steadier pronunciation, but flatter.' },
+  { key: 'ELEVENLABS_SIMILARITY', scope: 'brand', cfg: 'elevenSimilarity', group: 'voice', type: 'number', min: 0, max: 1, step: 0.05, default: 0.75, label: 'ElevenLabs similarity', hint: 'How closely the voice sticks to the original recording.' },
   { key: 'ELEVENLABS_STYLE_TAGS', scope: 'brand', cfg: 'elevenStyleTags', group: 'voice', type: 'string', default: '[confident] [authoritative]', label: 'Delivery tags' },
   { key: 'VOICE', scope: 'brand', cfg: 'voice', group: 'voice', type: 'string', default: 'en-US-AndrewNeural', label: 'Edge voice (free fallback)' },
   { key: 'TTS_RATE', scope: 'brand', cfg: 'ttsRate', group: 'voice', type: 'string', default: '-4%', label: 'Edge voice speed' },
   { key: 'GOOGLE_TTS_API_KEY', cfg: 'googleTtsKey', group: 'voice', type: 'string', secret: true, default: '', label: 'Google TTS API key' },
   { key: 'GOOGLE_TTS_VOICE', scope: 'brand', cfg: 'googleTtsVoice', group: 'voice', type: 'string', default: 'bn-IN-Chirp3-HD-Kore', label: 'Google voice' },
-  { key: 'ELEVENLABS_STABILITY', scope: 'brand', cfg: 'elevenStability', group: 'voice', type: 'number', default: 0.5, label: 'ElevenLabs stability', hint: 'v3: 0.5 natural, 1 = steadiest pronunciation (less expressive)' },
   { key: 'PRONUNCIATION_FIXES', cfg: 'pronunciationFixes', group: 'voice', type: 'json', default: [], label: 'Pronunciation fixes (word = how the voice should say it)' },
   // Visuals
   { key: 'PIXABAY_API_KEY', cfg: 'pixabayKey', group: 'visuals', type: 'string', secret: true, default: '', label: 'Pixabay API key' },
@@ -196,7 +200,7 @@ function coerce(spec, value) {
       return String(value).trim().toLowerCase() !== 'false';
     case 'number': {
       const n = Number(value);
-      if (value === '' || !Number.isFinite(n)) throw bad();
+      if (value === '' || !Number.isFinite(n) || n < (spec.min ?? -Infinity) || n > (spec.max ?? Infinity)) throw bad();
       return n;
     }
     case 'enum': {
@@ -364,6 +368,7 @@ function effectiveValues(settings, platform = process.platform) {
 module.exports = {
   SETTINGS_SCHEMA,
   SETTINGS_HASH: HASH,
+  coerce,
   IMPORTED_FLAG,
   BRAND_KEYS,
   isBrandKey,

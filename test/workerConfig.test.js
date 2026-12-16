@@ -20,19 +20,19 @@ test.after(closeAll);
 test('F5: settings changed while a video is being made reach publishing but not the running video', async () => {
   const r = await freshRedis();
   const brand = await seedBrand(r, { name: 'A', settings: { VIDEO_FORMAT: 'shorts', NICHE: 'first' } });
-  await settings.saveSettings(r, { YOUTUBE_CLIENT_SECRET: { installed: { a: 1 } }, ELEVENLABS_MODEL: 'old' });
+  await settings.saveSettings(r, { YOUTUBE_CLIENT_SECRET: { installed: { a: 1 } }, ELEVENLABS_MODEL: 'eleven_v3' });
   await runWithVideoConfig(r, brand.id, async () => {
     assert.equal(cfg.format, 'shorts');
     await brands.saveBrandSettings(r, brand.id, { VIDEO_FORMAT: 'landscape', NICHE: 'second' });
-    await settings.saveSettings(r, { YOUTUBE_CLIENT_SECRET: { installed: { a: 2 } }, ELEVENLABS_MODEL: 'new' });
+    await settings.saveSettings(r, { YOUTUBE_CLIENT_SECRET: { installed: { a: 2 } }, ELEVENLABS_MODEL: 'eleven_v4' });
     await loadConfig(r); // e.g. a publish job starting meanwhile
     assert.equal(cfg.format, 'shorts');
     assert.equal(cfg.niche, 'first');
-    assert.equal(cfg.elevenModel, 'old');
+    assert.equal(cfg.elevenModel, 'eleven_v3');
     assert.deepEqual(cfg.youtubeClientSecret, { installed: { a: 2 } });
   });
   await loadConfig(r);
-  assert.equal(cfg.elevenModel, 'new');
+  assert.equal(cfg.elevenModel, 'eleven_v4');
 });
 
 test('a video is made with its own brand\'s settings', async () => {

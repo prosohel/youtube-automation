@@ -83,7 +83,7 @@ async function googleTts(text, file) {
   fs.writeFileSync(file, Buffer.from(audioContent, 'base64'));
 }
 
-/** ElevenLabs Eleven v3 (supports Bengali). Needs an API key and a voice id from your Voice Library. */
+/** ElevenLabs Eleven v3 / v4 (both support Bengali). Needs an API key and a voice id from your Voice Library. */
 async function elevenTts(text, file) {
   // Only v3/v4 understand audio tags; older models would read "[confident]" aloud
   const prefix = cfg.elevenStyleTags && /^eleven_v[34]/.test(cfg.elevenModel) ? `${cfg.elevenStyleTags} ` : '';
@@ -97,8 +97,7 @@ async function elevenTts(text, file) {
       body: JSON.stringify({
         text: tagged,
         model_id: cfg.elevenModel,
-        // v3: 0 creative, 0.5 natural, 1 robust (most consistent pronunciation, least expressive)
-        voice_settings: { stability: cfg.elevenStability, use_speaker_boost: true },
+        voice_settings: { stability: cfg.elevenStability, similarity_boost: cfg.elevenSimilarity, use_speaker_boost: true },
         apply_text_normalization: 'on',
       }),
     }
@@ -189,9 +188,15 @@ async function makeVoice(scenes, workDir, opts = {}) {
   try {
     return await synthAll(provider, scenes, workDir, opts);
   } catch (e) {
-    if (provider.edge) throw e;
-    log(`${provider.name} failed: ${e.message}`);
-    log('Falling back to the free Edge voice for the whole video...');
+    // `fallback: false` (the voice:test tool) wants the real error, not a different voice passed off as the chosen one.
+    if (provider.edge || opts.fallback === false) throw e;
+    const bar = '!'.repeat(72);
+    console.warn(`
+${bar}
+  VOICE FALLBACK: ${provider.name} failed (${e.message})
+  This video will use the free Edge voice, NOT your channel voice.
+${bar}
+`);
     return synthAll(edgeProvider(), scenes, workDir, opts);
   }
 }

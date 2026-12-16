@@ -132,8 +132,23 @@ export function Field({ spec, value, draft, setDraft, values, effective, lang, i
         {spec.label}
         <select value={v ?? ''} disabled={blocked} onChange={(e) => set(e.target.value)}>
           {spec.options.map((o) => <option key={o} value={o}>{spec.optionLabels?.[o] || (o === '' ? 'Claude picks per video' : o)}</option>)}
+          {/* A value saved before it was a list (or set by hand) stays visible instead of looking like the first option. */}
+          {v && !spec.options.includes(v) && <option value={v}>{v}</option>}
         </select>
         {spec.optionHints?.[v ?? ''] && <span className="hint">{spec.optionHints[v ?? '']}</span>}
+      </label>
+    );
+  }
+  // A 0-1 setting is a slider read as a percentage, the way ElevenLabs shows it.
+  if (spec.type === 'number' && spec.max === 1) {
+    return (
+      <label className="field">
+        <span className="in-label-row">
+          {spec.label}
+          <strong>{Math.round(Number(v) * 100)}%</strong>
+        </span>
+        <input type="range" min={spec.min} max={spec.max} step={spec.step} value={v} disabled={blocked} onChange={(e) => set(Number(e.target.value))} />
+        {spec.hint && <span className="hint">{spec.hint}</span>}
       </label>
     );
   }
