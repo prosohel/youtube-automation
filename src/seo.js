@@ -10,7 +10,7 @@ const MAX_HASHTAGS = 7;
 // The end of every YouTube description unless the brand's setting (DESCRIPTION_FOOTER) says otherwise.
 const DEFAULT_FOOTER = `Fair Use Disclaimer:
 --------------------------------
-This channel may use some copyrighted materials without the specific authorization of the owner but contents used here fall under the “Fair Use” as described in The Copyright Act 2000 Law No. 28 of the year 2000 of Bangladesh under Chapter 6, Section 36 and Chapter 13 Section 72. According to that law, allowance is made for "fair use" for purposes such as criticism, comment, news reporting, teaching, scholarship, and research. Fair use is a use permitted by copyright statute that might otherwise be infringing. Non-profit, educational, or personal use tips the balance in favor of fair use.`;
+This channel may use some copyrighted materials without the specific authorization of the owner, but the contents used here fall under fair use under the Copyright Act 2023 of Bangladesh for purposes such as criticism, comment, news reporting, teaching, scholarship, and research. Fair use is a use permitted by copyright statute that might otherwise be infringing. Non-profit, educational, or personal use tips the balance in favor of fair use.`;
 
 /** "#চবি ভর্তি!" -> "চবিভর্তি": letters, marks, digits and _ only ('' when nothing is left, or only digits). */
 const cleanHashtag = (h) => {
