@@ -1,4 +1,5 @@
 import React from 'react';
+import { lined } from './Line';
 
 /*
  * Scenery and props Claude drew for this story (src/dramaAssets.js): each item is a checked element tree
@@ -36,7 +37,7 @@ export function build(node, ink, key) {
  * span: beside them or not at all.
  * A shot that does not show the ground (a waist-up shot) shows no items, rather than floating ones.
  */
-export const Items = ({ items, front = false, W, H, feet, floorY, cam, avoid, personH }) => {
+const ItemsDrawn = ({ items, front = false, W, H, feet, floorY, cam, avoid, personH }) => {
   const list = (items || []).filter((it) => Boolean(it.front) === front);
   if (!list.length) return null;
   const zoom = cam.zoom;
@@ -80,3 +81,5 @@ export const Items = ({ items, front = false, W, H, feet, floorY, cam, avoid, pe
     </g>
   );
 };
+
+export const Items = lined(ItemsDrawn);

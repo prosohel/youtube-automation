@@ -16,7 +16,7 @@ const narration = 'পাঁচ মাস একসাথে পড়লাম,
 test('every shot kind the checker accepts has a case in the drama renderer', () => {
   const src = read('drama/index.jsx');
   const cases = [...src.matchAll(/case '(\w+)':/g)].map((m) => m[1]).sort();
-  assert.deepEqual(cases, [...D.SHOT_KINDS].sort());
+  assert.deepEqual(cases, [...D.SHOT_KINDS, ...require('../src/mathStory').MATH_KINDS].sort());
 });
 
 test('every place is drawn and every kind of person has clothes and hair', () => {

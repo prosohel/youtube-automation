@@ -537,7 +537,7 @@ export const Main = (props) => {
     <AbsoluteFill style={{ background: T.bg[0] }}>
       <TransitionSeries>
         <TransitionSeries.Sequence durationInFrames={t.introFrames + OVERLAP}>
-          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isDrama() ? <AbsoluteFill style={{ background: '#0e0e12' }} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
+          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isDrama() ? <AbsoluteFill style={{ background: T.line ? T.bg[0] : '#0e0e12' }} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
         </TransitionSeries.Sequence>
         {scenes.map((s, i) => (
           <React.Fragment key={i}>

@@ -1054,5 +1054,184 @@
       "book": "#2a1f2e",
       "dark": "#111015"
     }
+  },
+  "line-yellow": {
+    "label": "Line art: black, white and yellow",
+    "mood": "maths-story mode only: poster people in black line with one yellow",
+    "family": "drama",
+    "cast": "desi",
+    "dark": false,
+    "bg": [
+      "#ffffff",
+      "#ffffff"
+    ],
+    "surface": "#ffffff",
+    "text": "#16151b",
+    "muted": "rgba(22,21,27,0.6)",
+    "onAccent": "#16151b",
+    "accents": [
+      "#ffcb1f",
+      "#16151b",
+      "#ffcb1f"
+    ],
+    "fixedAccents": true,
+    "track": "rgba(22,21,27,0.12)",
+    "captionBg": "#16151b",
+    "captionText": "#ffffff",
+    "highlight": "#ffcb1f",
+    "shadow": "0 10px 30px rgba(0,0,0,0.35)",
+    "headingFont": "AnekBangla",
+    "headingWeight": "800",
+    "bodyFont": "AnekBangla",
+    "bodyWeight": "700",
+    "bgStyles": [
+      "plain"
+    ],
+    "card": "flat",
+    "radius": 14,
+    "caption": "subtitle",
+    "headline": "none",
+    "badge": false,
+    "transitions": [
+      "cut"
+    ],
+    "motion": "snappy",
+    "particles": false,
+    "leaks": false,
+    "leakHue": 0,
+    "glitch": false,
+    "overlays": [
+      "watermark"
+    ],
+    "thumbIntro": false,
+    "chapter": {
+      "number": "#ffffff",
+      "title": "#16151b",
+      "book": "#ffffff",
+      "dark": "#16151b"
+    },
+    "line": {
+      "mode": "ink",
+      "accent": "#ffcb1f"
+    }
+  },
+  "line-green": {
+    "label": "Line art: black, white and green",
+    "mood": "maths-story mode only: poster people in black line with one green",
+    "family": "drama",
+    "cast": "desi",
+    "dark": false,
+    "bg": [
+      "#ffffff",
+      "#ffffff"
+    ],
+    "surface": "#ffffff",
+    "text": "#16151b",
+    "muted": "rgba(22,21,27,0.6)",
+    "onAccent": "#16151b",
+    "accents": [
+      "#67ad63",
+      "#16151b",
+      "#67ad63"
+    ],
+    "fixedAccents": true,
+    "track": "rgba(22,21,27,0.12)",
+    "captionBg": "#16151b",
+    "captionText": "#ffffff",
+    "highlight": "#9be08f",
+    "shadow": "0 10px 30px rgba(0,0,0,0.35)",
+    "headingFont": "AnekBangla",
+    "headingWeight": "800",
+    "bodyFont": "AnekBangla",
+    "bodyWeight": "700",
+    "bgStyles": [
+      "plain"
+    ],
+    "card": "flat",
+    "radius": 14,
+    "caption": "subtitle",
+    "headline": "none",
+    "badge": false,
+    "transitions": [
+      "cut"
+    ],
+    "motion": "snappy",
+    "particles": false,
+    "leaks": false,
+    "leakHue": 0,
+    "glitch": false,
+    "overlays": [
+      "watermark"
+    ],
+    "thumbIntro": false,
+    "chapter": {
+      "number": "#ffffff",
+      "title": "#16151b",
+      "book": "#ffffff",
+      "dark": "#16151b"
+    },
+    "line": {
+      "mode": "ink",
+      "accent": "#67ad63"
+    }
+  },
+  "line-color": {
+    "label": "Line art: flat colours on cream",
+    "mood": "maths-story mode only: poster people in coral, teal, yellow and navy with a black line",
+    "family": "drama",
+    "cast": "desi",
+    "dark": false,
+    "bg": [
+      "#fff6ea",
+      "#fff6ea"
+    ],
+    "surface": "#ffffff",
+    "text": "#16151b",
+    "muted": "rgba(22,21,27,0.6)",
+    "onAccent": "#16151b",
+    "accents": [
+      "#ff7d61",
+      "#16abb2",
+      "#ffd02b"
+    ],
+    "fixedAccents": true,
+    "track": "rgba(22,21,27,0.12)",
+    "captionBg": "#24304d",
+    "captionText": "#ffffff",
+    "highlight": "#ffd02b",
+    "shadow": "0 10px 30px rgba(0,0,0,0.35)",
+    "headingFont": "AnekBangla",
+    "headingWeight": "800",
+    "bodyFont": "AnekBangla",
+    "bodyWeight": "700",
+    "bgStyles": [
+      "plain"
+    ],
+    "card": "flat",
+    "radius": 14,
+    "caption": "subtitle",
+    "headline": "none",
+    "badge": false,
+    "transitions": [
+      "cut"
+    ],
+    "motion": "snappy",
+    "particles": false,
+    "leaks": false,
+    "leakHue": 0,
+    "glitch": false,
+    "overlays": [
+      "watermark"
+    ],
+    "thumbIntro": false,
+    "chapter": {
+      "number": "#ffffff",
+      "title": "#16151b",
+      "book": "#fff6ea",
+      "dark": "#16151b"
+    },
+    "line": {
+      "mode": "color"
+    }
   }
 }

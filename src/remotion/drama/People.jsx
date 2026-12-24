@@ -12,6 +12,7 @@ import { random } from 'remotion';
  */
 
 import { Baby, BABY_HEAD } from './Baby';
+import { clothMap, lined, lineLook, LineEye, LineNose } from './Line';
 
 export const PERSON_W = 400;
 export const PERSON_H = 1000;
@@ -349,6 +350,7 @@ const Eye = ({ x, mood, blink, female, tone }) => {
   if (mood === 'sleep' || blink) return <path d={`M ${x - 14} ${y + 2} Q ${x} ${y + 10} ${x + 14} ${y + 2}`} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" />;
   if (mood === 'happy' || mood === 'laugh') return <path d={`M ${x - 14} ${y + 4} Q ${x} ${y - 12} ${x + 14} ${y + 4}`} fill="none" stroke={INK} strokeWidth={4.5} strokeLinecap="round" />;
   const big = mood === 'shocked' || mood === 'scared';
+  if (lineLook()) return <LineEye x={x} mood={mood} />;
   const rx = big ? 15 : 13;
   const ry = big ? 14 : mood === 'angry' || mood === 'proud' ? 8 : mood === 'shy' ? 9 : 11;
   const look = mood === 'think' ? 5 : mood === 'worried' ? -3 : 0;
@@ -874,7 +876,7 @@ const SIT_DROP = 170; // a seated person's upper body is this much lower than a 
  * voice ends, so a raised hand settles instead of snapping down). Poses sit and walk move the body as well as the arms.
  */
 // `grown`: a small child drawn at a grown person's height (a portrait, a call, a bed), so the crop still fits.
-export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW, grown = false }) => {
+const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW, grown = false }) => {
   const ln = { stroke: OUT, strokeWidth: ink, strokeLinejoin: 'round' };
   const [tone, toneShade] = SKIN[skin] || SKIN[2];
   const cloth = CLOTH[color] || CLOTH.blue;
@@ -932,7 +934,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
         <Brows mood={mood} color={kind === 'grandma' || kind === 'grandpa' ? '#9a948b' : HAIR} />
         <Eye x={170} mood={mood} blink={blink} female={female} tone={tone} />
         <Eye x={230} mood={mood} blink={blink} female={female} tone={tone} />
-        <path d="M 200 186 Q 194 206 198 212 Q 203 214 208 210" fill="none" stroke={toneShade} strokeWidth={4} strokeLinecap="round" />
+        {lineLook() ? <LineNose /> : <path d="M 200 186 Q 194 206 198 212 Q 203 214 208 210" fill="none" stroke={toneShade} strokeWidth={4} strokeLinecap="round" />}
         <FacialHair kind={kind} />
         <Mouth shape={mouthShape(mood, talking, t, seed)} />
         {mood === 'cry' ? <Tears t={t} /> : null}
@@ -997,6 +999,9 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
     </g>
   );
 };
+
+/** A person; a line-art theme redraws them in its few flat colours (./Line.jsx). */
+export const Person = lined(PersonDrawn, ({ color = 'blue' }, look) => clothMap(look, color, CLOTH[color] || CLOTH.blue, [JEANS, PANTS, NAVY, BLAZER, '#2f3d5c']));
 
 /** Where to crop the 400 x 1000 person box for each frame: [x, y, width, height] around the person. */
 export const frameBox = (frame, kind) => {

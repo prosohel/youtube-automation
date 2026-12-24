@@ -330,6 +330,31 @@ module.exports = [
       })(),
     ];
   })(),
+  // The maths shots of a maths story (src/mathStory.js), for the line-* themes.
+  ...(() => {
+    const cast = [
+      { id: 'rafi', kind: 'boy', name: 'রাফি', skin: '2', color: 'yellow' },
+      { id: 'dadi', kind: 'grandma', name: 'দাদি', skin: '2', color: 'black' },
+      { id: 'tuni', kind: 'littlegirl', name: 'টুনি', skin: '1', color: 'orange' },
+      { id: 'sir', kind: 'man', name: 'স্যার', skin: '2', color: 'white', outfit: 'teacher' },
+    ];
+    const m = (name, shot) => ({ name, cast, narration: 'তাহলে ছয়টি আমের দাম কত হবে বলো তো', visual: { type: 'drama', shots: [shot] } });
+    return [
+      m('math-two', { kind: 'two', who: 'rafi', with: 'dadi', mood: 'worried', withMood: 'happy', pose: 'shrug', withPose: 'point', place: 'shop', say: 'দাদি, টাকা কি কম পড়বে?', tag: true }),
+      m('math-sum', { kind: 'sum', who: 'dadi', pose: 'point', mood: 'happy', title: 'মোট দাম', lines: ['১টি আম = ২০ টাকা', '৬টি আম = ৬ × ২০', '= ১২০ টাকা'] }),
+      m('math-frac', { kind: 'sum', title: 'ভাগের ভাগ', lines: ['$\\frac{৩}{৪} \\times ২০$', '$= \\frac{৩ \\times ২০}{৪}$', '$= ১৫$টি'] }),
+      m('math-count', { kind: 'count', who: 'tuni', pose: 'clap', mood: 'laugh', title: 'কয়টি আম?', thing: 'mango', groups: [{ n: 6, label: 'রাফি' }, { n: 4, label: 'টুনি' }], take: 3, answer: 'রইল ৭টি' }),
+      m('math-groups', { kind: 'count', thing: 'egg', title: 'সমান ভাগ', groups: [{ n: 4 }, { n: 4 }, { n: 4 }, { n: 4 }, { n: 4 }, { n: 4 }], answer: '৬ × ৪ = ২৪' }),
+      m('math-pie', { kind: 'parts', who: 'rafi', mood: 'think', shape: 'pie', title: 'কেক', parts: [{ total: 4, shaded: 3, label: '$\\frac{৩}{৪}$' }, { total: 8, shaded: 5, label: '$\\frac{৫}{৮}$' }], answer: 'প্রথমটি বড়' }),
+      m('math-bar', { kind: 'parts', shape: 'bar', title: '২০% ছাড়', parts: [{ total: 10, shaded: 2, label: '১০ ভাগের ২ ভাগ' }], answer: '৫০০ টাকায় ছাড় ১০০' }),
+      m('math-field', { kind: 'figure', who: 'sir', pose: 'point', shape: 'rectangle', title: 'ক্ষেত্রফল', sides: ['৮ মিটার', '৫ মিটার'], answer: '৪০ বর্গমিটার' }),
+      m('math-triangle', { kind: 'figure', shape: 'rightTriangle', title: 'মই কত লম্বা?', sides: ['৩ মি', '৪ মি', '৫ মি'] }),
+      m('math-triangle2', { kind: 'figure', shape: 'triangle', sides: ['৬ মি', '৪ মি'] }),
+      m('math-circle', { kind: 'figure', shape: 'circle', sides: ['৭ সেমি'] }),
+      m('math-square', { kind: 'figure', shape: 'square', sides: ['৫ মি'] }),
+      m('math-road', { kind: 'figure', shape: 'road', title: 'কত সময় লাগবে?', sides: ['ঢাকা', 'কুমিল্লা', '১০০ কিমি'], answer: '২ ঘণ্টা' }),
+    ];
+  })(),
   // Phone tutorial steps (src/phoneVisuals.js): a redrawn app screen and the one action on it.
   ...(() => {
     const privacy = {

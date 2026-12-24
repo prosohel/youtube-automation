@@ -7,7 +7,11 @@
 // Everything here is checked like the library graphics: what fails is dropped, a scene with no usable shot falls
 // back to a plain shot of the main person.
 
+const { MATH_KINDS, MATH_SHOT } = require('./mathStory');
+
 const DRAMA_TYPES = ['drama'];
+/** The script modes told with drama shots: the drama itself and the maths story (src/mathStory.js). */
+const isDramaMode = (mode) => mode === 'drama' || mode === 'mathstory';
 
 // The Bangladeshi cast (src/remotion/drama/People.jsx draws each kind).
 const KINDS = ['girl', 'boy', 'woman', 'man', 'mother', 'father', 'grandma', 'grandpa', 'hijabi', 'littleboy', 'littlegirl', 'baby'];
@@ -20,7 +24,7 @@ const POSES = ['stand', 'walk', 'sit', 'wave', 'point', 'chest', 'face', 'cover'
 const HOLDS = ['phone', 'book', 'paper', 'tiffin', 'baby'];
 const PLACES = ['home', 'bedroom', 'study', 'kitchen', 'classroom', 'coaching', 'street', 'village', 'office', 'shop', 'plain'];
 const FRAMES = ['close', 'mid', 'full'];
-const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text'];
+const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text']; // and the maths shots of src/mathStory.js
 
 const LIMIT = {
   name: 14, say: 44, header: 30, sub: 34, msg: 40, row: 18, stamp: 10, month: 18, title: 24, score: 4, item: 24,
@@ -213,6 +217,15 @@ const SHOT = {
   },
 };
 
+// The maths shots of a maths story, with the cast member who explains them (named, or already copied in).
+for (const kind of MATH_KINDS) {
+  SHOT[kind] = (s, cast) => {
+    const out = MATH_SHOT[kind](s);
+    if (out && (s.a || cast.some((c) => c.id === s.who))) out.a = personOf(cast, s);
+    return out;
+  };
+}
+
 /** Word index the shot cuts in on: the first word (after the previous cut) that contains its cue. */
 const bare = (w) => String(w).replace(/[।,!?.…'"“”‘’:;()-]/g, '').trim();
 function cueIndex(words, cue, after) {
@@ -300,6 +313,6 @@ function dramaPrompt(language) {
 }
 
 module.exports = {
-  DRAMA_TYPES, KINDS, SKINS, COLORS, OUTFITS, MOODS, POSES, HOLDS, PLACES, FRAMES, SHOT_KINDS, LIMIT,
+  DRAMA_TYPES, isDramaMode, KINDS, SKINS, COLORS, OUTFITS, MOODS, POSES, HOLDS, PLACES, FRAMES, SHOT_KINDS, LIMIT,
   SHOT, checkCast, checkDramaVisual, dramaPrompt, cueIndex,
 };

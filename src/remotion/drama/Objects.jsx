@@ -1,4 +1,5 @@
 import React from 'react';
+import { lined } from './Line';
 import { build } from './Assets';
 
 /*
@@ -435,7 +436,7 @@ const FEET = 962; // where the people's feet are in their own 1000 units
  * `s`: the world size of a person unit; `cam`: the shot's camera (its `top` is the world y of the person units' 0);
  * `two`: two people, so the middle is free. Everything is placed inside what the camera shows.
  */
-export const Objects = ({ objects, front = false, W, H, s, cam, two = false, say = false, lf = 0, ink }) => {
+const ObjectsDrawn = ({ objects, front = false, W, H, s, cam, two = false, say = false, lf = 0, ink }) => {
   const list = (objects || []).filter((o) => (KIND[o.name] || o.tree) || WIDTH[o.name]).filter((o) => (kindOf(o) === 'low') === front);
   if (!list.length) return null;
   const half = W / 2 / cam.zoom / s; // half the view's width, in person units
@@ -488,3 +489,5 @@ export const Objects = ({ objects, front = false, W, H, s, cam, two = false, say
     </g>
   );
 };
+
+export const Objects = lined(ObjectsDrawn);

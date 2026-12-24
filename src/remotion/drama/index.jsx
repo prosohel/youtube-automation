@@ -1,11 +1,13 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { bodyFont, headFont } from '../shared';
+import { bodyFont, headFont, theme } from '../shared';
 import { wordStarts } from '../timeline';
 import { frameBox, heightOf, isLittle, PERSON_H, PERSON_W, Person } from './People';
 import { Items } from './Assets';
 import { Objects } from './Objects';
 import { Place } from './Places';
+import { lineLook, LINE_INK } from './Line';
+import { CountShot, FigureShot, PartsShot, SumShot } from './MathShots';
 import { CallScreen, CalendarScreen, ChatScreen, ClockScreen, IncomingScreen, NotebookScreen, ResultsScreen, ScoreScreen, TextScreen } from './Screens';
 
 /*
@@ -34,7 +36,7 @@ export function shotStarts(shots, narration, voiceFrames, wordFrames) {
 /* ---------- the people's world ---------- */
 
 /** The outline's width in person units that comes out the same ~0.75% of the frame's width at any crop (and zoom). */
-const inkFor = (W, scale) => Math.min(6, Math.max(2.2, (W * 0.0075) / scale));
+const inkFor = (W, scale) => (lineLook() ? 1.15 : 1) * Math.min(6, Math.max(2.2, (W * 0.0075) / scale));
 
 /** Scale of a person in the world: a standing person is 62% of the frame's height (a wide frame: 80%). */
 const personScale = (W, H) => ((H > W ? 0.62 : 0.8) * H) / PERSON_H;
@@ -68,9 +70,9 @@ const Bubble = ({ text, side, W, H, lf }) => {
   const fs = Math.min(W, H) * (portrait ? 0.05 : 0.045);
   return (
     <div style={{ position: 'absolute', top: portrait ? H * 0.055 : H * 0.05, left: 0, right: 0, display: 'flex', justifyContent: side === 'right' ? 'flex-end' : side === 'left' ? 'flex-start' : 'center', padding: `0 ${W * 0.07}px` }}>
-      <div style={{ position: 'relative', maxWidth: portrait ? W * 0.78 : W * 0.45, background: '#ffffff', color: '#1d1b24', borderRadius: fs * 0.8, padding: `${fs * 0.5}px ${fs * 0.85}px`, fontFamily: headFont(), fontSize: fs, lineHeight: 1.35, boxShadow: '0 10px 30px rgba(0,0,0,0.3)', transform: `scale(${0.7 + 0.3 * p})`, opacity: p, transformOrigin: side === 'right' ? '80% 100%' : '20% 100%' }}>
+      <div style={{ position: 'relative', maxWidth: portrait ? W * 0.78 : W * 0.45, background: '#ffffff', color: '#1d1b24', borderRadius: fs * 0.8, padding: `${fs * 0.5}px ${fs * 0.85}px`, fontFamily: headFont(), fontSize: fs, lineHeight: 1.35, ...(lineLook() ? { border: `${fs * 0.09}px solid ${LINE_INK}` } : { boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }), transform: `scale(${0.7 + 0.3 * p})`, opacity: p, transformOrigin: side === 'right' ? '80% 100%' : '20% 100%' }}>
         {text}
-        <div style={{ position: 'absolute', bottom: -fs * 0.55, [side === 'right' ? 'right' : 'left']: fs * 1.4, width: 0, height: 0, borderLeft: `${fs * 0.45}px solid transparent`, borderRight: `${fs * 0.45}px solid transparent`, borderTop: `${fs * 0.6}px solid #ffffff` }} />
+        <div style={{ position: 'absolute', bottom: -fs * 0.55, [side === 'right' ? 'right' : 'left']: fs * 1.4, width: 0, height: 0, borderLeft: `${fs * 0.45}px solid transparent`, borderRight: `${fs * 0.45}px solid transparent`, borderTop: `${fs * 0.6}px solid ${lineLook() ? LINE_INK : '#ffffff'}` }} />
       </div>
     </div>
   );
@@ -81,7 +83,7 @@ const NameTag = ({ name, W, H, lf }) => {
   if (!name || p <= 0) return null;
   const fs = Math.min(W, H) * 0.045;
   return (
-    <div style={{ position: 'absolute', top: H > W ? H * 0.2 : H * 0.12, left: W * 0.08, fontFamily: headFont(), fontSize: fs, color: '#ffffff', background: '#1f5c46', padding: `${fs * 0.25}px ${fs * 0.8}px`, borderRadius: 10, boxShadow: '0 6px 16px rgba(0,0,0,0.3)', opacity: p, transform: `translateX(${(1 - p) * -40}px)` }}>
+    <div style={{ position: 'absolute', top: H > W ? H * 0.2 : H * 0.12, left: W * 0.08, fontFamily: headFont(), fontSize: fs, color: '#ffffff', background: lineLook() ? LINE_INK : '#1f5c46', padding: `${fs * 0.25}px ${fs * 0.8}px`, borderRadius: 10, boxShadow: '0 6px 16px rgba(0,0,0,0.3)', opacity: p, transform: `translateX(${(1 - p) * -40}px)` }}>
       {name}
     </div>
   );
@@ -126,7 +128,7 @@ const HeadTag = ({ name, x, y, zoom, H, lf }) => {
   const w = fs * (0.62 * [...name].length + 1.6);
   return (
     <g opacity={p} transform={`translate(${x} ${y - (1 - p) * fs})`}>
-      <rect x={-w / 2} y={-fs * 1.25} width={w} height={fs * 1.6} rx={fs * 0.35} fill="#1f5c46" />
+      <rect x={-w / 2} y={-fs * 1.25} width={w} height={fs * 1.6} rx={fs * 0.35} fill={lineLook() ? LINE_INK : '#1f5c46'} />
       <text x={0} y={0} textAnchor="middle" fontFamily={headFont()} fontSize={fs} fill="#ffffff">{name}</text>
     </g>
   );
@@ -174,7 +176,7 @@ const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
           ))}
           <Items items={s.items} front W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
           <Objects {...objects} front />
-          {s.tag ? people.map((p, i) => <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + (isLittle(p.kind) ? PERSON_H - (p.kind === 'baby' ? 1130 : 1030) * heightOf(p.kind) : 40) * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
+          {s.tag ? people.map((p, i) => W > H && i === speaker ? null /* the bubble is there */ : <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + (isLittle(p.kind) ? PERSON_H - (p.kind === 'baby' ? 1130 : 1030) * heightOf(p.kind) : 40) * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
         </g>
       </svg>
       {s.say ? <Bubble text={s.say} side={two ? (speaker === 1 ? 'right' : 'left') : 'center'} W={W} H={H} lf={lf} /> : null}
@@ -240,6 +242,14 @@ const Shot = ({ s, W, H, lf, dur, talking, gesture }) => {
       return <NotebookScreen s={s} W={W} H={H} lf={lf} dur={dur} />;
     case 'clock':
       return <ClockScreen s={s} W={W} H={H} lf={lf} />;
+    case 'sum':
+      return <SumShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
+    case 'count':
+      return <CountShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
+    case 'parts':
+      return <PartsShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
+    case 'figure':
+      return <FigureShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
     case 'text':
       return <TextScreen s={s} W={W} H={H} lf={lf} />;
     default:
@@ -264,7 +274,7 @@ export const DramaVisual = ({ visual, voiceFrames, frames, narration, wordFrames
   // a cut lands with a tiny punch-in, the way edited Shorts do
   const punch = interpolate(lf, [0, 5], [1.04, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
-    <AbsoluteFill style={{ background: '#111', transform: `scale(${punch})` }}>
+    <AbsoluteFill style={{ background: lineLook() ? theme().bg[0] : '#111', transform: `scale(${punch})` }}>
       <Shot s={shots[i]} W={W} H={H} lf={lf} dur={end - start} talking={talking} gesture={gesture} />
     </AbsoluteFill>
   );

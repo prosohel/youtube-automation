@@ -1,5 +1,6 @@
 import React from 'react';
 import { headFont } from '../shared';
+import { lineLook, LinePlace } from './Line';
 
 /*
  * The places of a drama, drawn in a W x H "world" (the frame size): wall, floor and the furniture of a Bangladeshi
@@ -80,6 +81,7 @@ const Books = ({ x, y }) => (
 
 /** Wall, floor and furniture for one place. */
 export const Place = ({ name, W, H, night = false, t = 0 }) => {
+  if (lineLook()) return <LinePlace name={name} W={W} H={H} night={night} />;
   const floorY = H * 0.74;
   const cx = W / 2;
   const portrait = H > W;

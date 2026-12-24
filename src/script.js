@@ -6,7 +6,8 @@ const { listLocalClips } = require('./footage');
 const { directionPrompt, recentDirection } = require('./direction');
 const { BASIC_TYPES, LIBRARY_TYPES, graphicsPrompt, recentGraphics } = require('./graphics');
 const { STORY_TYPES, storyPrompt } = require('./storyVisuals');
-const { DRAMA_TYPES, dramaPrompt } = require('./dramaVisuals');
+const { DRAMA_TYPES, dramaPrompt, isDramaMode } = require('./dramaVisuals');
+const { FIGURES, THINGS, mathRules, mathProblems, fixPrompt } = require('./mathStory');
 const { OBJECT_AT, WHERE } = require('./dramaObjects');
 const { metaRules, finishMeta } = require('./seo');
 const { DEV_TYPES, devPrompt } = require('./devVisuals');
@@ -64,6 +65,15 @@ const DRAMA_SHOT = {
     label: { type: 'string' },
     withLabel: { type: 'string' },
     text: { type: 'string' },
+    // the maths shots (src/mathStory.js; maths-story mode only)
+    lines: { type: 'array', items: { type: 'string' } },
+    thing: { type: 'string', enum: THINGS },
+    groups: { type: 'array', items: { type: 'object', properties: { n: { type: 'integer' }, label: { type: 'string' } }, required: ['n'] } },
+    take: { type: 'integer' },
+    answer: { type: 'string' },
+    shape: { type: 'string', enum: ['pie', 'bar', ...FIGURES] },
+    parts: { type: 'array', items: { type: 'object', properties: { total: { type: 'integer' }, shaded: { type: 'integer' }, label: { type: 'string' } }, required: ['total', 'shaded'] } },
+    sides: { type: 'array', items: { type: 'string' } },
   },
   required: ['kind'],
 };
@@ -264,7 +274,8 @@ async function writeScript(topic) {
   const isBangla = speech.isBangla(cfg.language);
   const { words, scenes: sceneCount } = lengthPlan(cfg);
 
-  const drama = cfg.scriptMode === 'drama';
+  const math = cfg.scriptMode === 'mathstory'; // a drama that teaches one piece of maths (src/mathStory.js)
+  const drama = isDramaMode(cfg.scriptMode);
   const story = cfg.scriptMode === 'story' || drama; // drama is a story told in quick cuts: same rules for emoji, B-roll and graphics
   const essay = cfg.scriptMode === 'essay';
   const dev = cfg.scriptMode === 'dev'; // programming / DevOps: code, terminal and flow scenes (src/devVisuals.js)
@@ -284,8 +295,8 @@ Total narration length: about ${words} words (~${minutesLabel(cfg.targetMinutes)
 
 Rules:
 - Spoken-word style: short sentences, no stage directions, no emojis inside the narration, no markdown, nothing that cannot be read aloud.
-${drama ? '- Tell the story; the last scene ends on its final beat, then one short line asking viewers to follow for the next story.' : '- Start with the hook, deliver real value, end with a one-line call to action to subscribe.'}
-${drama ? '- The story is fiction: original characters and events. Never retell a film, show or book, never use a real title or a real person\'s name.' : '- Only state facts you are confident are true. Do not invent statistics, quotes or studies.'}
+${math ? '- Tell the story and teach the maths; the last scene is the practice question for the viewer, then one short line asking them to follow.' : drama ? '- Tell the story; the last scene ends on its final beat, then one short line asking viewers to follow for the next story.' : '- Start with the hook, deliver real value, end with a one-line call to action to subscribe.'}
+${math ? '- The people and events are invented (never a real person); the maths and every real-world fact must be correct.' : drama ? '- The story is fiction: original characters and events. Never retell a film, show or book, never use a real title or a real person\'s name.' : '- Only state facts you are confident are true. Do not invent statistics, quotes or studies.'}
 - Split into ${sceneCount} scenes. Each scene is 1-3 sentences of narration.
 ${ownerInstructions(cfg)}${dev ? devRules(cfg) : ''}${essay ? `- ESSAY MODE. This is a long explainer that argues ONE thesis, like a written essay read aloud:
   1. Hook (1-2 scenes): a concrete scene, number or question that makes the thesis urgent, then the thesis in one sentence.
@@ -298,7 +309,7 @@ ${isBangla ? `- Narration is read by a text-to-speech voice, so write it for the
 - Write acronyms letter by letter with spaces as they are said (এ আই, ও টি পি, এস এম এস, বি সি এস), split long English loanwords into their spoken parts (স্মার্ট ফোন, পাস ওয়ার্ড), and prefer everyday spoken words over rare literary ones: the voice mispronounces glued acronyms and bookish words.
 - Write every number in words (e.g. "সত্তর শতাংশ", not "70%") and write English names/terms in Bangla letters (e.g. চ্যাটজিপিটি, গুগল, এআই) so the voice pronounces them correctly. No digits and no Latin letters inside "narration".
 ` : ''}- For each scene give a "headline"${drama ? ' (not shown on screen in drama mode; a 2-4 word label of the beat)' : ''}: a punchy on-screen title card of 2-4 words in ${cfg.language} (the key idea of that scene, no punctuation at the end).
-${drama ? dramaRules(cfg.language) : story ? `- STORY MODE. This video is a short parable told in cartoon scenes, like a picture book: a named main character, a place, a small everyday problem, a turn, and ONE lesson at the end. Think of a tea-stall owner, a student, a rickshaw puller, a shopkeeper, an office worker. Concrete and human, no abstract tips.
+${math ? mathRules(cfg.language, dramaPrompt(cfg.language)) : drama ? dramaRules(cfg.language) : story ? `- STORY MODE. This video is a short parable told in cartoon scenes, like a picture book: a named main character, a place, a small everyday problem, a turn, and ONE lesson at the end. Think of a tea-stall owner, a student, a rickshaw puller, a shopkeeper, an office worker. Concrete and human, no abstract tips.
 - The narration tells the story in short spoken sentences; it may quote the character ("সে বলল, ..."). The lesson is stated once, plainly, in the last two scenes.
 ${storyPrompt(cfg.language)}
 ` : `- For each scene give a "visual", the animated graphic shown on screen. Vary the types across scenes:
@@ -325,10 +336,10 @@ ${recent.length ? `  Do NOT pick these, they were used in the last videos: ${rec
 
 ${thumbnailPrompt(cfg, recentThumbStyles())}
 
-${metaRules({ language: cfg.language, story, kicker: `- kicker: a 1-3 word tag in ${cfg.language} naming what kind of story this is (e.g. "স্ক্যাম সতর্কতা", "AI খবর", "প্রাইভেসি টিপস"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation.` })}`;
+${metaRules({ language: cfg.language, story: story && !math, ...(math ? { title: 'Name the maths topic and the class level when it is clear.', body: 'Say which maths the video teaches and give the worked example; leave the practice question unanswered.' } : {}), kicker: `- kicker: a 1-3 word tag in ${cfg.language} naming what kind of story this is (e.g. "স্ক্যাম সতর্কতা", "AI খবর", "প্রাইভেসি টিপস"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation.` })}`;
 
-  const script = await askJson({
-    prompt,
+  const write = (extra) => askJson({
+    prompt: prompt + extra,
     name: 'submit_script',
     description: 'Submit the finished video script and YouTube metadata.',
     schema: SCRIPT_SCHEMA,
@@ -338,12 +349,31 @@ ${metaRules({ language: cfg.language, story, kicker: `- kicker: a 1-3 word tag i
     maxTokens: Math.max(drama ? 24000 : 8000, Math.round(words * (drama ? 36 : 12))),
   });
 
+  let script = await write('');
   if (!script.scenes || !script.scenes.length) throw new Error('Script has no scenes');
+  if (math) script = await rightMaths(script, write);
   const total = script.scenes.reduce((n, s) => n + s.narration.split(/\s+/).length, 0);
   log(`Script: "${script.title}" - ${script.scenes.length} scenes, ~${total} words`);
   const short = scriptShortfall(total, words);
   if (short) log(`Warning: the script is ${short}% shorter than the ${words} words asked for; the video will run short of ${minutesLabel(cfg.targetMinutes)}`);
   return finishMeta(script);
+}
+
+/**
+ * A maths story whose maths holds: the draft is checked and rewritten with its mistakes named, up to twice; a script
+ * that is still wrong is refused (the stage fails and can be retried), because a wrong sum must never be published.
+ */
+async function rightMaths(draft, write) {
+  let script = draft;
+  for (let round = 0; ; round++) {
+    const problems = await mathProblems(script, askJson);
+    if (!problems.length) return script;
+    log(`Maths check: ${problems.length} problem${problems.length === 1 ? '' : 's'}: ${problems.join(' | ').slice(0, 600)}`);
+    if (round === 2) throw new Error(`The maths in the script is still wrong after two rewrites (${problems[0].slice(0, 200)}). Retry the video or give another topic.`);
+    const next = await write(fixPrompt(script, problems));
+    if (!next.scenes || !next.scenes.length) throw new Error('Script has no scenes');
+    script = next;
+  }
 }
 
 /** Seconds to allow Claude for a script of about `words` words (never below the configured timeout). */

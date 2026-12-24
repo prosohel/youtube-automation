@@ -55,8 +55,19 @@ function recentThemes(n = RECENT) {
 // Themes that belong to one script mode: never offered or picked for any other video (src/style.js modeTheme).
 const MODE_FAMILIES = ['drama'];
 
-/** The theme a script mode always uses (story: vox-story, drama: drama-bd), or undefined. */
-const modeTheme = (mode) => ({ story: 'vox-story', drama: 'drama-bd' })[mode];
+// The line-art looks of the maths story (src/remotion/drama/Line.jsx).
+const LINE_THEMES = THEME_IDS.filter((id) => THEMES[id].line);
+
+/**
+ * The theme a script mode always uses (story: vox-story, drama: drama-bd), or undefined. A maths story wears one of the
+ * line-art looks: the one picked as THEME, else the one unused for longest.
+ */
+function modeTheme(mode) {
+  if (mode !== 'mathstory') return { story: 'vox-story', drama: 'drama-bd' }[mode];
+  if (LINE_THEMES.includes(cfg.theme)) return cfg.theme;
+  const used = recentThemes(50);
+  return [...LINE_THEMES].sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0];
+}
 
 /** Text block for the script prompt: every theme with its mood, or only the themes of `family` (e.g. 'exam'). */
 function themeMenu(family) {
@@ -126,4 +137,4 @@ function resolveStyle(requested = {}, { forceTheme, seed, family } = {}) {
   return { theme, notes };
 }
 
-module.exports = { resolveStyle, recentThemes, themeMenu, modeTheme, THEME_IDS };
+module.exports = { resolveStyle, recentThemes, themeMenu, modeTheme, THEME_IDS, LINE_THEMES };

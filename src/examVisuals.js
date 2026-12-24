@@ -11,7 +11,7 @@ const LIMIT = { text: 160, option: 48, line: 80, tip: 160, source: 40 };
 
 function renders(tex) {
   try {
-    katex.renderToString(tex, { throwOnError: true });
+    katex.renderToString(tex, { throwOnError: true, strict: 'ignore' });
     return true;
   } catch {
     return false;
