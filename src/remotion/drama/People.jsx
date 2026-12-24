@@ -59,7 +59,7 @@ const ARMS = {
   hold: [[[122, 312], [108, 430], [168, 470]], [[278, 312], [292, 430], [232, 470]]],
   arms: [[[122, 312], [126, 440], [262, 420]], [[278, 312], [274, 452], [140, 432]]],
   head: [[[122, 312], [64, 230], [146, 118]], [[278, 312], [336, 230], [254, 118]]],
-  cover: [[[122, 312], [112, 340], [172, 196]], [[278, 312], [288, 340], [228, 196]]],
+  cover: [[[122, 312], [60, 300], [172, 196]], [[278, 312], [340, 300], [228, 196]]],
   pray: [[[122, 312], [128, 450], [162, 370]], [[278, 312], [272, 450], [238, 370]]],
   clap: [[[122, 312], [118, 440], [192, 392]], [[278, 312], [282, 440], [208, 392]]],
   thumbs: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [336, 430], [334, 336]]],
@@ -90,26 +90,50 @@ function rig(pose, hand) {
   return [a, [a[0] + UPPER * Math.cos(ang), a[1] + UPPER * Math.sin(ang)], [a[0] + (dx / d0) * d, a[1] + (dy / d0) * d]];
 }
 
-/**
- * How a hand moves in this pose: waving swings the wrist, and a person who is talking lifts a hand now and then, beat
- * by beat (which beat and which hand follow the seed, so two people never gesture in step). Returns [leftDx, leftDy, rightDx, rightDy].
- */
-function handMotion(pose, t, talking, seed) {
-  if (pose === 'wave') return [0, 0, Math.sin(t / 3) * 34, Math.cos(t / 3) * 8];
-  if (!talking || (pose !== 'stand' && pose !== 'point')) return [0, 0, 0, 0];
-  const beat = 16;
-  const k = Math.floor(t / beat);
-  const ph = Math.sin(Math.PI * ((t % beat) / beat)); // 0 -> 1 -> 0 over the beat: the hand rises and settles
-  const r = random(`gest-${seed}-${k}`);
-  if (pose === 'point') return [0, 0, ph * 14, -ph * 22];
-  if (r < 0.3) return [0, 0, 0, 0];
-  if (r < 0.7) return [0, 0, ph * 42, -ph * 120]; // the right hand lifts out to the side
-  if (r < 0.85) return [-ph * 40, -ph * 110, 0, 0]; // the left one
-  return [-ph * 30, -ph * 90, ph * 30, -ph * 90]; // both, for emphasis
+/** How far a hand moves off its place in this pose: waving swings the wrist, a pointing hand nods while talking. Returns [dx, dy] of the right hand. */
+function handMotion(pose, t, gesture) {
+  if (pose === 'wave') return [Math.sin(t / 3) * 34, Math.cos(t / 3) * 8];
+  if (pose !== 'point' || !gesture) return [0, 0];
+  const ph = Math.sin(Math.PI * ((t % 16) / 16)) * gesture;
+  return [ph * 14, -ph * 22];
 }
 
-/** The pose's arms for this frame: walking swings them, clapping brings the hands together and apart. */
-function armsAt(pose, t, talking = false, seed = 1) {
+const smooth = (v) => {
+  const k = Math.min(1, Math.max(0, v));
+  return k * k * (3 - 2 * k);
+};
+
+const BEAT = 44; // one talking gesture: the hand rises, stays up a moment, settles, and is at rest again before the next
+
+/** How far each hand is raised (0..1, [left, right]) at frame `t` of talking. Which hand, and how high, follow the seed, so two people never gesture in step. */
+function talkLift(t, seed) {
+  const k = Math.floor(t / BEAT);
+  const f = t % BEAT;
+  const r = random(`gest-${seed}-${k}`);
+  if (r < 0.25) return [0, 0];
+  const up = smooth(f / 14) * (1 - smooth((f - 27) / 15)) * (0.88 + 0.12 * random(`gest-size-${seed}-${k}`));
+  if (r < 0.65) return [0, up];
+  if (r < 0.85) return [up, 0];
+  return [up * 0.9, up * 0.9]; // both, for emphasis
+}
+
+/**
+ * A hanging arm raised by `lift`: it turns at its joints (the forearm swings out and up about an elbow that stays by
+ * the ribs) instead of chasing a moving hand, so the elbow can never flip to the other side of the body. Pointing
+ * sideways the forearm is drawn shorter, as if it came towards us: it stays in the frame and off the other person.
+ */
+function raise([a, b, c], lift) {
+  if (!lift) return [a, b, c];
+  const out = a[0] < 200 ? 1 : -1; // turning outwards: clockwise for the arm on the viewer's left
+  const up = Math.atan2(b[1] - a[1], b[0] - a[0]) - out * lift * 0.08; // the elbow tucks in a little
+  const fore = Math.atan2(c[1] - b[1], c[0] - b[0]) + out * lift * 2.65;
+  const len = FORE * (1 - 0.32 * Math.abs(Math.cos(fore)) * Math.min(1, lift * 3));
+  const e = [a[0] + UPPER * Math.cos(up), a[1] + UPPER * Math.sin(up)];
+  return [a, e, [e[0] + len * Math.cos(fore), e[1] + len * Math.sin(fore)]];
+}
+
+/** The pose's arms for this frame: walking swings them, clapping brings the hands together and apart, `gesture` (0..1) is how much they move with the talking. */
+export function armsAt(pose, t, gesture = 0, seed = 1) {
   let table;
   if (pose === 'walk') {
     const sw = Math.sin(t / 5);
@@ -126,11 +150,11 @@ function armsAt(pose, t, talking = false, seed = 1) {
   } else {
     table = ARMS[pose] || ARMS.stand;
   }
-  const m = handMotion(pose, t, talking, seed);
-  return [
-    rig(table[0], [table[0][2][0] + m[0], table[0][2][1] + m[1]]),
-    rig(table[1], [table[1][2][0] + m[2], table[1][2][1] + m[3]]),
-  ];
+  const m = handMotion(pose, t, gesture);
+  const arms = [rig(table[0], table[0][2]), rig(table[1], [table[1][2][0] + m[0], table[1][2][1] + m[1]])];
+  if (pose !== 'stand' || !gesture) return arms;
+  const lift = talkLift(t, seed);
+  return arms.map((arm, i) => raise(arm, lift[i] * gesture));
 }
 
 /** A point `k` of the way from p to q. */
@@ -681,9 +705,10 @@ const SIT_DROP = 170; // a seated person's upper body is this much lower than a 
 /**
  * One person in the 400 x 1000 box. `t`: the frame; `seed` keeps blinks and syllables apart between people.
  * `outfit` overrides the kind's usual clothes. `flip` mirrors them to face the other way. `hold`: phone | book |
- * paper | tiffin (hold and phone poses). Poses sit and walk move the body as well as the arms.
+ * paper | tiffin (hold and phone poses). `gesture`: 0..1, how much the arms move with the talking (fade it out as the
+ * voice ends, so a raised hand settles instead of snapping down). Poses sit and walk move the body as well as the arms.
  */
-export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, t = 0, seed = 1, flip = false, accent, ink = SW }) => {
+export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW }) => {
   const ln = { stroke: OUT, strokeWidth: ink, strokeLinejoin: 'round' };
   const [tone, toneShade] = SKIN[skin] || SKIN[2];
   const cloth = CLOTH[color] || CLOTH.blue;
@@ -695,7 +720,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
   const breathe = Math.sin(t / 10 + seed) * 2;
   const sad = mood === 'sad' || mood === 'cry' || mood === 'tired';
   const lean = sad ? -2 : mood === 'shocked' || mood === 'scared' ? 1.5 : mood === 'proud' ? 1 : 0;
-  const arms = armsAt(pose, t, talking, seed);
+  const arms = armsAt(pose, t, gesture, seed);
   const sleeve = wear === 'tshirt' || wear === 'lungi' || (wear === 'shirt' && (kind === 'boy' || kind === 'man')) ? 'short' : 'long';
   const sleeveCloth = sleeveColor(wear, cloth, female);
   const holdWhat = pose === 'phone' ? 'phone' : pose === 'hold' ? hold || 'book' : '';

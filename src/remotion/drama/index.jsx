@@ -125,7 +125,7 @@ const HeadTag = ({ name, x, y, zoom, H, lf }) => {
 };
 
 /** One person, or two facing each other, in a place. */
-const PeopleShot = ({ s, W, H, lf, dur, talking }) => {
+const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
   const sc = personScale(W, H);
   const two = s.kind === 'two';
   const people = two ? [s.a, s.b] : [s.a];
@@ -155,7 +155,7 @@ const PeopleShot = ({ s, W, H, lf, dur, talking }) => {
           <Items items={s.items} W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
           {people.map((p, i) => (
             <g key={i} transform={`translate(${xs[i] - (PERSON_W * sc) / 2} ${cam.top}) scale(${sc})`}>
-              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} ink={inkFor(W, sc * cam.zoom)} />
+              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} gesture={i === speaker ? gesture : 0} ink={inkFor(W, sc * cam.zoom)} />
             </g>
           ))}
           <Items items={s.items} front W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
@@ -202,11 +202,11 @@ const SplitShot = ({ s, W, H, lf }) => {
   );
 };
 
-const Shot = ({ s, W, H, lf, dur, talking }) => {
+const Shot = ({ s, W, H, lf, dur, talking, gesture }) => {
   switch (s.kind) {
     case 'person':
     case 'two':
-      return <PeopleShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} />;
+      return <PeopleShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
     case 'split':
       return <SplitShot s={s} W={W} H={H} lf={lf} />;
     case 'chat':
@@ -245,11 +245,12 @@ export const DramaVisual = ({ visual, voiceFrames, frames, narration, wordFrames
   const end = i + 1 < shots.length ? starts[i + 1] : Math.max(start + 12, frames + 15);
   const lf = f - start;
   const talking = f < voiceFrames - 3;
+  const gesture = clamp01((voiceFrames - 3 - f) / 12); // the hands settle as the voice ends
   // a cut lands with a tiny punch-in, the way edited Shorts do
   const punch = interpolate(lf, [0, 5], [1.04, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ background: '#111', transform: `scale(${punch})` }}>
-      <Shot s={shots[i]} W={W} H={H} lf={lf} dur={end - start} talking={talking} />
+      <Shot s={shots[i]} W={W} H={H} lf={lf} dur={end - start} talking={talking} gesture={gesture} />
     </AbsoluteFill>
   );
 };

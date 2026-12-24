@@ -272,6 +272,9 @@ module.exports = [
         ];
         const e = (name, shot) => ({ name, cast: cast2, narration, visual: { type: 'drama', shots: [shot] } });
         return [
+          // talking with the arms at rest: the speaker's hands gesture (look at several frames: --at=0,9,20,36)
+          e('drama-talk', { kind: 'two', who: 'rafi', with: 'baba', pose: 'stand', withPose: 'stand', place: 'home', say: 'বাবা, একটা কথা ছিল', sayBy: 'who' }),
+          e('drama-talk-saree', { kind: 'person', who: 'ma', pose: 'stand', place: 'home', frame: 'mid', say: 'শোন বাবা, কথাটা মন দিয়ে শোন' }),
           e('drama-sit', { kind: 'person', who: 'baba', mood: 'tired', pose: 'sit', place: 'home', frame: 'full' }),
           e('drama-walk', { kind: 'person', who: 'rafi', mood: 'happy', pose: 'walk', place: 'street', frame: 'full' }),
           e('drama-hug', { kind: 'two', who: 'ma', with: 'nadia', mood: 'happy', withMood: 'cry', pose: 'hug', withPose: 'hug', place: 'home' }),
