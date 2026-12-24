@@ -41,6 +41,7 @@
     "test:redis": "docker run -d --rm --name yt-test-redis -p 127.0.0.1:6380:6379 redis:7-alpine",
     "web": "node server/api.js",
     "worker": "node server/worker.js",
+    "voice:design": "node src/design-voices.js",
     "voice:test": "node src/voice-test.js"
   },
   "dependencies": {

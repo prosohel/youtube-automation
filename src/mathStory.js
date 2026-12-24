@@ -189,7 +189,7 @@ const mathRules = (language, castAndShots) => `- MATHS STORY MODE ("গল্প
   5. The payoff: the hero uses it and wins the moment, with a line of dialogue to remember.
   6. Last scene: ONE practice question with new numbers, solved the same way, shown in a "sum" shot as a question with no answer; ask viewers to write the answer in the comments and to follow for the next story.
 - THE MATHS MUST BE RIGHT. Choose friendly numbers, work the problem out before you write, and use the same numbers in the voice, in the bubbles and on screen. Give every fact needed to solve it. The people and events are invented; the maths and any real-world fact are not.
-- Dialogue is quoted inside the narration ("দাদি বললেন, ...") and the same words go in the shot's "say" bubble. Keep scenes short: 1-2 sentences, 5-10 seconds each.
+- Dialogue is quoted inside the narration ("দাদি বললেন, ...") and the same words go in the shot's "say" bubble, with that person as the speaker: every character has a voice of their own, so quote only words a person says aloud, always in double quotes. Keep scenes short: 1-2 sentences, 5-10 seconds each.
 - COLOURS: this mode is drawn as line art with few colours. Give the main person "yellow", the second "black", the third "white", then "orange", "teal".
 ${castAndShots}
   MATHS SHOTS (kinds only this mode has; use one in at least half of the scenes, and people shots in between). They are drawn big on a card. Optional on each: "title" (max ${LIMIT.title} characters), and "who" + "mood" + "pose": a cast member who stands beside it and explains (pose point suits it).

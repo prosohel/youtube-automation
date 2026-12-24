@@ -171,6 +171,8 @@ test('BRAND_KEYS is exactly what each brand keeps for itself', () => {
     'THEME', 'VISUALS', 'THUMB_STYLE', 'THUMB_INTRO', 'MUSIC', 'MUSIC_VOLUME', 'DESIGN_MODE', 'DESIGN_MINUTES',
     // voice
     'TTS_PROVIDER', 'ELEVENLABS_VOICE_ID', 'ELEVENLABS_STYLE_TAGS', 'ELEVENLABS_STABILITY', 'ELEVENLABS_SIMILARITY', 'CARTESIA_VOICE_ID', 'CARTESIA_SPEED', 'VOICE', 'TTS_RATE', 'GOOGLE_TTS_VOICE',
+    // the characters' own voices
+    ...require('../src/characterVoices').VOICES.map((v) => `CHARACTER_VOICE_${v.kind.toUpperCase()}`),
     // accounts
     'YOUTUBE_TOKEN', 'TIKTOK_ACCESS_TOKEN', 'TIKTOK_REFRESH_TOKEN', 'TIKTOK_PRIVACY', 'FACEBOOK_PAGE_ID', 'FACEBOOK_PAGE_TOKEN', 'INSTAGRAM_USER_ID', 'INSTAGRAM_ACCESS_TOKEN', 'FACEBOOK_TAG_FOLLOWERS',
     // on the video

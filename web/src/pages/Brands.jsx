@@ -12,6 +12,9 @@ const YOUTUBE_KEYS = ['PRIVACY_STATUS', 'YT_CATEGORY_ID', 'YT_PLAYLIST', 'YT_NOT
 const LOOK_KEYS = ['THEME', 'VISUALS', 'DESIGN_MODE', 'DESIGN_MINUTES', 'THUMB_STYLE', 'THUMB_INTRO', 'SHOW_BRAND', 'BRAND_HANDLE'];
 const SIGN_IN_KEYS = ['YOUTUBE_TOKEN', 'TIKTOK_ACCESS_TOKEN', 'TIKTOK_REFRESH_TOKEN'];
 
+// Script modes with characters who talk: each has a voice of its own.
+const CAST_MODES = ['drama', 'mathstory', 'story', 'auto'];
+
 const pick = (schema, keys) => keys.map((k) => schema.find((s) => s.key === k)).filter(Boolean);
 const enc = encodeURIComponent;
 // A recorded account may have no name or id yet (a migrated sign-in whose channel is not confirmed): never print null.
@@ -85,11 +88,11 @@ function Section({ brand, id, title, sub, platform, chip, blocks, data, reload, 
         </div>
         <p className="faint">{sub}</p>
       </div>
-      {blocks.map((b) => (
+      {blocks.filter((b) => !b.when || b.when({ ...data.values, ...draft })).map((b) => (
         <div key={b.id} className="in-block">
           {b.title && (
             <div className="in-block-head">
-              <PlatformBadge id={b.platform} />
+              {b.platform && <PlatformBadge id={b.platform} />}
               <div>
                 <strong>{b.title}</strong>
                 {b.sub && <span className="faint">{b.sub}</span>}
@@ -339,7 +342,10 @@ function BrandView({ brand, focus, onChanged, setToast, side }) {
     // Sign-ins come from the Connect buttons, never typed in.
     const group = (id) => schema.filter((s) => s.group === id && !SIGN_IN_KEYS.includes(s.key));
     const sections = [
-      { id: 'channel', title: 'Channel', sub: 'What the videos are about', blocks: [{ id: 'channel', specs: pick(schema, CHANNEL_KEYS) }] },
+      { id: 'channel', title: 'Channel', sub: 'What the videos are about', blocks: [{ id: 'channel', specs: pick(schema, CHANNEL_KEYS) }, {
+        id: 'characters', title: 'Character voices', specs: group('characters'), when: (v) => CAST_MODES.includes(v.SCRIPT_MODE),
+        sub: 'ElevenLabs voice IDs. Each character says their own lines and the brand’s voice tells the rest. Empty: the brand’s voice says that character’s lines too.',
+      }] },
       {
         id: 'youtube', title: 'YouTube upload', platform: 'youtube', sub: 'Privacy, category, playlist and labels',
         chip: signedIn ? null : <Chip tone="danger">Not signed in</Chip>,

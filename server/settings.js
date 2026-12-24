@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const THEMES = require('../src/remotion/themes.json');
 const { DEFAULT_FOOTER } = require('../src/seo');
+const CV = require('../src/characterVoices');
 const { STYLES: THUMB_STYLES } = require('../src/thumbnail');
 
 /**
@@ -38,6 +39,8 @@ const SETTINGS_SCHEMA = [
   { key: 'CARTESIA_VOICE_ID', scope: 'brand', cfg: 'cartesiaVoiceId', group: 'voice', type: 'string', default: '', label: 'Cartesia voice ID', hint: 'From play.cartesia.ai' },
   { key: 'CARTESIA_SPEED', scope: 'brand', cfg: 'cartesiaSpeed', group: 'voice', type: 'number', min: 0.6, max: 1.5, step: 0.05, default: 1, label: 'Cartesia speed' },
   { key: 'VOICE', scope: 'brand', cfg: 'voice', group: 'voice', type: 'string', default: 'en-US-AndrewNeural', label: 'Edge voice (free fallback)' },
+  // One voice per character, shown among the channel options of a brand that tells stories.
+  ...CV.VOICES.map(({ kind, label }) => ({ key: CV.settingKey(kind), scope: 'brand', cfg: `characterVoices.${kind}`, group: 'characters', type: 'string', default: CV.defaultId(kind), label: `${label}: voice ID` })),
   { key: 'TTS_RATE', scope: 'brand', cfg: 'ttsRate', group: 'voice', type: 'string', default: '-4%', label: 'Edge voice speed' },
   { key: 'GOOGLE_TTS_API_KEY', cfg: 'googleTtsKey', group: 'voice', type: 'string', secret: true, default: '', label: 'Google TTS API key' },
   { key: 'GOOGLE_TTS_VOICE', scope: 'brand', cfg: 'googleTtsVoice', group: 'voice', type: 'string', default: 'bn-IN-Chirp3-HD-Kore', label: 'Google voice' },

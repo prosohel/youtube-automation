@@ -1,5 +1,6 @@
 require('dotenv').config();
 const path = require('path');
+const CV = require('./characterVoices');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -96,6 +97,8 @@ const cfg = (module.exports = {
   // Voice settings, 0-1. Stability: low = expressive, high = steadiest pronunciation (raise it if Bangla words slip).
   elevenStability: Number(process.env.ELEVENLABS_STABILITY ?? 0.5),
   elevenSimilarity: Number(process.env.ELEVENLABS_SIMILARITY ?? 0.75),
+  // The voice of each character in drama, mathstory and story videos (src/characterVoices.js); '' = the narrator.
+  characterVoices: Object.fromEntries(CV.VOICES.map(({ kind }) => [kind, (process.env[CV.settingKey(kind)] ?? CV.defaultId(kind)).trim()])),
   // Delivery tags sent before each scene (v3/v4 audio tags, not spoken). Set ELEVENLABS_STYLE_TAGS= (empty) to turn off.
   elevenStyleTags: process.env.ELEVENLABS_STYLE_TAGS ?? '[confident] [authoritative]',
   cartesiaKey: process.env.CARTESIA_API_KEY,

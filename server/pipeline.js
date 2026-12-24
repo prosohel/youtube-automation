@@ -37,6 +37,7 @@ function realDeps() {
     resolveStyle: (style, opts) => require('../src/style').resolveStyle(style, opts),
     pickProvider: () => require('../src/voice').pickProvider(),
     edgeProvider: () => require('../src/voice').edgeProvider(),
+    castVoices: (...a) => require('../src/voice').castVoices(...a),
     synthScene: (...a) => require('../src/voice').synthScene(...a),
     audioDuration: (file) => require('../src/voice').audioDuration(file),
     renderAny: (args) => require('../src/renderAny').renderAny(args),
@@ -181,6 +182,7 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
 
   if (!v.done.voice) {
     await startStage('voice', 'Generating voice...');
+    let cast = null; // the characters' own voices (drama, mathstory, story), null: the narrator reads everything
     const voiceAll = async (provider) => {
       const scenes = v.script.scenes;
       for (let i = 0; i < scenes.length; i++) {
@@ -195,7 +197,7 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
         }
         throwIfStopped();
         fs.rmSync(file, { force: true });
-        const voiced = await deps.synthScene(provider, scenes[i].narration, file, workDir, i);
+        const voiced = await deps.synthScene(provider, scenes[i].narration, file, workDir, i, { cast });
         const duration = await deps.audioDuration(file);
         // Word timings for the captions; null (estimated captions) when the provider gave none.
         const wordTimes = fitToClip(voiced && voiced.wordTimes, scenes[i].narration, duration);
@@ -209,12 +211,14 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       }
     };
 
-    const voiceId = (p) => (p.edge ? 'edge' : p.name);
+    const voiceId = (p) => (p.edge ? 'edge' : cast ? `${p.name} + cast ${cast.id}` : p.name);
     const clearScenes = async () => {
       v.script.scenes.forEach((_, i) => fs.rmSync(sceneFile(workDir, i), { force: true }));
       v = await save({ scenes: [] });
     };
     let provider = v.voiceProvider === 'edge' ? deps.edgeProvider() : deps.pickProvider();
+    if (!provider.edge && deps.castVoices) cast = await deps.castVoices(provider, v.script.scenes, say);
+    if (cast) await say(`Character voices: ${cast.kinds.join(', ')}`);
     // Resumed with a different voice than the finished scenes (key removed, provider/model changed):
     // redo them all rather than mix two voices in one video.
     if (v.voiceProvider && v.voiceProvider !== voiceId(provider)) {
@@ -230,6 +234,7 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       // Never mix two voices in one video: redo every scene with the free voice.
       await say(`${provider.name} failed (${e.message}). Redoing all scenes with the free Edge voice.`);
       await clearScenes();
+      cast = null;
       v = await save({ voiceProvider: 'edge' });
       provider = deps.edgeProvider();
       await voiceAll(provider);

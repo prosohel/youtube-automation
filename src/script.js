@@ -229,7 +229,7 @@ const dramaRules = (language) => `- DRAMA MODE. This video is an original animat
   4. The reveal: what was really happening (the twist the hero did not know).
   5. The turn: the hero changes one concrete habit; show the proof getting better, step by step.
   6. The payoff and a last twist: the ending lands with a short line of dialogue the viewer will repeat. No moral lecture: the story shows the lesson, the narrator never states it.
-- Dialogue is quoted inside the narration ("মা বললেন, ...") and the same words go in the shot's "say" bubble. Keep scenes short: 1-2 sentences, 5-9 seconds each.
+- Dialogue is quoted inside the narration ("মা বললেন, ...") and the same words go in the shot's "say" bubble, with that person as the speaker: every character has a voice of their own, so quote only words a person says aloud, always in double quotes. Keep scenes short: 1-2 sentences, 5-9 seconds each.
 ${dramaPrompt(language)}
 `;
 

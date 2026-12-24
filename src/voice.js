@@ -3,6 +3,7 @@ const fs = require('fs');
 const cfg = require('./config');
 const { run, log } = require('./util');
 const { forSpeech } = require('./pronunciation');
+const { deliveryOf, planCast } = require('./characterVoices');
 const { alignWords, fitToClip, wordsFromCharacters } = require('./wordTiming');
 
 const EDGE_HELPER = path.join(__dirname, 'edgeWords.py');
@@ -119,6 +120,71 @@ async function elevenTts(text, file) {
 }
 
 /**
+ * One scene spoken by several ElevenLabs voices in one request. inputs: [{ text, tag, voiceId }], voiceId '' = the
+ * narrator. One MP3 comes back, with a start time for every character of all the inputs in order.
+ */
+async function elevenDialogue(inputs, file) {
+  const sent = inputs.map(({ text, tag, voiceId }) => ({ tag: tag ? `${tag} ` : '', text, voice_id: voiceId || cfg.elevenVoiceId }));
+  const res = await fetch('https://api.elevenlabs.io/v1/text-to-dialogue/with-timestamps?output_format=mp3_44100_128', {
+    method: 'POST',
+    headers: { 'xi-api-key': cfg.elevenKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      inputs: sent.map((s) => ({ text: s.tag + s.text, voice_id: s.voice_id })),
+      model_id: cfg.elevenModel,
+      settings: { stability: cfg.elevenStability, similarity: cfg.elevenSimilarity },
+      apply_text_normalization: 'on',
+    }),
+  });
+  if (!res.ok) throw new Error(`ElevenLabs dialogue ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const body = await res.json();
+  if (!body || typeof body.audio_base64 !== 'string' || !body.audio_base64) throw new Error('ElevenLabs returned no audio');
+  fs.writeFileSync(file, Buffer.from(body.audio_base64, 'base64'));
+  const a = body.alignment;
+  const starts = (a && a.character_start_times_seconds) || [];
+  // The alignment must be the inputs exactly, or the parts cannot be told apart: then the captions estimate.
+  if (!a || !Array.isArray(a.characters) || a.characters.join('') !== sent.map((s) => s.tag + s.text).join('')) return undefined;
+  const words = [];
+  let k = 0;
+  const take = (length) => {
+    const from = k;
+    for (let n = 0; k < a.characters.length && n < length; k++) n += a.characters[k].length;
+    return [a.characters.slice(from, k), starts.slice(from, k)];
+  };
+  for (const s of sent) {
+    take(s.tag.length);
+    words.push(...wordsFromCharacters(...take(s.text.length))); // part by part: words of two voices never merge
+  }
+  return { words };
+}
+
+/** Whether ElevenLabs still has this voice. Any other trouble (network, a key without voice access) counts as yes. */
+async function voiceExists(id) {
+  try {
+    const res = await fetch(`https://api.elevenlabs.io/v1/voices/${encodeURIComponent(id)}`, { headers: { 'xi-api-key': cfg.elevenKey }, signal: AbortSignal.timeout(15000) });
+    return res.status !== 400 && res.status !== 404;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Who speaks what in this video (src/characterVoices.js), or null when the narrator reads everything: no character
+ * talks, or the provider has one voice only. A voice ElevenLabs does not know is left to the narrator.
+ */
+async function castVoices(provider, scenes, say = log) {
+  if (!provider || !provider.dialogue) return null;
+  const voices = { ...cfg.characterVoices };
+  const plan = planCast(scenes, voices);
+  if (!plan) return null;
+  const found = await Promise.all(plan.kinds.map((k) => voiceExists(plan.voices[k])));
+  const gone = plan.kinds.filter((_, i) => !found[i]);
+  if (!gone.length) return plan;
+  await say(`Character voice not found in ElevenLabs: ${gone.join(', ')}. The narrator says those lines.`);
+  for (const k of gone) voices[k] = '';
+  return planCast(scenes, voices);
+}
+
+/**
  * Cartesia Sonic (supports Bengali). Only its streaming route returns word timings, and only with raw audio,
  * so the PCM is collected and ffmpeg turns it into the scene's MP3. ElevenLabs' delivery tags are not sent.
  */
@@ -173,7 +239,7 @@ function pickProvider() {
   }
   if (p === 'elevenlabs' || (p === 'auto' && cfg.elevenKey && cfg.elevenVoiceId)) {
     if (!cfg.elevenKey || !cfg.elevenVoiceId) throw new Error('TTS_PROVIDER=elevenlabs needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID');
-    return { name: `ElevenLabs ${cfg.elevenModel}`, fn: elevenTts };
+    return { name: `ElevenLabs ${cfg.elevenModel}`, fn: elevenTts, ...(/^eleven_v[34]/.test(cfg.elevenModel) ? { dialogue: elevenDialogue } : {}) };
   }
   if (p === 'cartesia') {
     if (!cfg.cartesiaKey || !cfg.cartesiaVoiceId) throw new Error('TTS_PROVIDER=cartesia needs CARTESIA_API_KEY and CARTESIA_VOICE_ID');
@@ -212,17 +278,24 @@ const speechText = (text, respell = true) => applyPronunciation(respell ? forSpe
  * One scene's narration to one MP3 with the given provider. The voice reads the respelled text; captions
  * keep the narration as written. Returns { wordTimes }: the start (seconds) of every caption word, from
  * the provider's word timings, or null when it gave none (Google) or they could not be used.
+ * `cast` (castVoices) gives the characters their own voices.
  */
-async function synthScene(provider, text, file, workDir, i, { respell = true } = {}) {
-  const res = await provider.fn(speechText(text, respell), file, workDir, i);
+async function synthScene(provider, text, file, workDir, i, { respell = true, cast = null } = {}) {
+  const parts = cast && provider.dialogue && cast.scenes[i];
+  // In a video with character voices every scene goes this way, so the narrator sounds the same throughout.
+  const res = parts && parts.length
+    ? await provider.dialogue(parts.map((p) => ({ text: speechText(p.text, respell), tag: p.kind ? deliveryOf(p) : cfg.elevenStyleTags, voiceId: p.kind ? cast.voices[p.kind] : '' })), file)
+    : await provider.fn(speechText(text, respell), file, workDir, i);
   return { wordTimes: res && res.words ? alignWords(text, res.words, (w) => speechText(w, respell)) : null };
 }
 
 async function synthAll(provider, scenes, workDir, { respell = true } = {}) {
   const out = [];
+  const cast = await castVoices(provider, scenes);
+  if (cast) log(`Character voices: ${cast.kinds.join(', ')}`);
   for (let i = 0; i < scenes.length; i++) {
     const file = path.join(workDir, `scene-${String(i).padStart(2, '0')}.mp3`);
-    const { wordTimes } = await synthScene(provider, scenes[i].narration, file, workDir, i, { respell });
+    const { wordTimes } = await synthScene(provider, scenes[i].narration, file, workDir, i, { respell, cast });
     const duration = await audioDuration(file);
     const timed = fitToClip(wordTimes, scenes[i].narration, duration);
     out.push({ ...scenes[i], audioFile: file, duration, wordTimes: timed });
@@ -256,4 +329,4 @@ ${bar}
   }
 }
 
-module.exports = { makeVoice, pickProvider, edgeProvider, synthScene, speechText, audioDuration, applyPronunciation };
+module.exports = { makeVoice, castVoices, pickProvider, edgeProvider, synthScene, speechText, audioDuration, applyPronunciation };
