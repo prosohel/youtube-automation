@@ -8,6 +8,7 @@ const { BASIC_TYPES, LIBRARY_TYPES, graphicsPrompt, recentGraphics } = require('
 const { STORY_TYPES, storyPrompt } = require('./storyVisuals');
 const { DRAMA_TYPES, dramaPrompt } = require('./dramaVisuals');
 const { OBJECT_AT, WHERE } = require('./dramaObjects');
+const { metaRules, finishMeta } = require('./seo');
 const { DEV_TYPES, devPrompt } = require('./devVisuals');
 const { EMOJI_NAMES } = require('./emoji');
 const { STYLES: THUMB_STYLES, thumbnailPrompt, recentThumbStyles } = require('./thumbnail');
@@ -74,6 +75,7 @@ const SCRIPT_SCHEMA = {
     kicker: { type: 'string' },
     description: { type: 'string' },
     tags: { type: 'array', items: { type: 'string' } },
+    hashtags: { type: 'array', items: { type: 'string' } },
     // Drama mode: the people of the story, cast once (checked by src/dramaVisuals.js).
     cast: {
       type: 'array',
@@ -196,7 +198,7 @@ const SCRIPT_SCHEMA = {
       },
     },
   },
-  required: ['title', 'kicker', 'description', 'tags', 'scenes', 'style', 'thumbnail'],
+  required: ['title', 'kicker', 'description', 'tags', 'hashtags', 'scenes', 'style', 'thumbnail'],
 };
 
 /** Dev mode's rules: how a programming / DevOps video is told, short (one idea) or long (build it step by step). */
@@ -323,11 +325,7 @@ ${recent.length ? `  Do NOT pick these, they were used in the last videos: ${rec
 
 ${thumbnailPrompt(cfg, recentThumbStyles())}
 
-Metadata rules:
-- title: under 70 characters, includes the search phrase naturally, no clickbait lies.
-- kicker: a 1-3 word tag in ${cfg.language} naming what kind of story this is (e.g. "স্ক্যাম সতর্কতা", "AI খবর", "প্রাইভেসি টিপস"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation.
-- description: 2-3 short paragraphs, then 3 relevant hashtags on the last line.
-- tags: 8-12 tags.`;
+${metaRules({ language: cfg.language, story, kicker: `- kicker: a 1-3 word tag in ${cfg.language} naming what kind of story this is (e.g. "স্ক্যাম সতর্কতা", "AI খবর", "প্রাইভেসি টিপস"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation.` })}`;
 
   const script = await askJson({
     prompt,
@@ -345,7 +343,7 @@ Metadata rules:
   log(`Script: "${script.title}" - ${script.scenes.length} scenes, ~${total} words`);
   const short = scriptShortfall(total, words);
   if (short) log(`Warning: the script is ${short}% shorter than the ${words} words asked for; the video will run short of ${minutesLabel(cfg.targetMinutes)}`);
-  return script;
+  return finishMeta(script);
 }
 
 /** Seconds to allow Claude for a script of about `words` words (never below the configured timeout). */

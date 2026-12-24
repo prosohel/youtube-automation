@@ -73,6 +73,8 @@ async function publish(ctx) {
     title: v.title,
     description: v.description || '',
     tags: (v.script && v.script.tags) || [],
+    hashtags: (v.script && v.script.hashtags) || [],
+    footer: s.DESCRIPTION_FOOTER || '',
     auth,
     privacy,
     categoryId: s.YT_CATEGORY_ID,
@@ -97,7 +99,7 @@ async function findExisting(ctx) {
   const uploads = ch.data.items && ch.data.items[0] && ch.data.items[0].contentDetails.relatedPlaylists.uploads;
   if (!uploads) return null;
   const list = await yt.playlistItems.list({ part: ['snippet'], playlistId: uploads, maxResults: 50 });
-  const want = youtubeTitle(ctx.video.title, ctx.settings.VIDEO_FORMAT === 'shorts');
+  const want = youtubeTitle(ctx.video.title, ctx.settings.VIDEO_FORMAT === 'shorts', (ctx.video.script && ctx.video.script.hashtags) || []);
   const hit = (list.data.items || []).find((i) => i.snippet && i.snippet.title === want);
   if (!hit) return null;
   const id = hit.snippet.resourceId.videoId;

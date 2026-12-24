@@ -38,6 +38,8 @@ async function addToPlaylist(youtube, videoId, title) {
   return playlist.id;
 }
 
+const { titleWithHashtags, youtubeDescription, youtubeTags } = require('./seo');
+
 /**
  * YouTube refuses a title, description or tag holding "<" or ">" ("invalid or empty video title"), which math
  * questions often do ("x² - 6 > 0"). They become the full-width signs, which read the same.
@@ -47,9 +49,10 @@ const ytSafe = (text) => String(text ?? '').replace(/</g, '＜').replace(/>/g, '
 /** At most n characters, never cutting an emoji or other two-part character in half. */
 const clip = (text, n) => Array.from(text).slice(0, n).join('');
 
-/** The title YouTube receives (Shorts get "#Shorts"). The worker also uses it to find an upload after a crash. */
-const youtubeTitle = (title, isShort = cfg.format === 'shorts') => {
+/** The title YouTube receives: with the video's own first hashtags, or for one without any "#Shorts" on a Short. The worker also uses it to find an upload after a crash. */
+const youtubeTitle = (title, isShort = cfg.format === 'shorts', hashtags = []) => {
   const t = ytSafe(title);
+  if (hashtags && hashtags.length) return clip(titleWithHashtags(t, hashtags), 100);
   return clip(isShort && !/#shorts/i.test(t) ? `${t} #Shorts` : t, 100);
 };
 
@@ -133,6 +136,7 @@ async function setThumbnail(youtube, videoId, thumbFile, note, retryMs) {
  * privacy: overrides PRIVACY_STATUS (a schedule rule can set its own).
  * auth, categoryId, syntheticMedia, isShort, language, playlist, notifySubscribers: the worker passes the video's brand's own;
  * the CLI leaves them to cfg (.env, token.json).
+ * hashtags: the script's own (without #): the first ones go in the title; footer: the last words of the description.
  * language: the LANGUAGE setting; it becomes the video's audio language and its title/description language.
  * playlist: a playlist title; the video is added to it (the playlist is made when missing). Needs a sign-in with the
  * 'youtube' scope (Reconnect YouTube in Integrations for tokens from before that); otherwise it is logged and skipped.
@@ -148,6 +152,8 @@ async function uploadVideo({
   title,
   description,
   tags,
+  hashtags = [],
+  footer = cfg.descriptionFooter,
   privacy = cfg.privacy,
   auth = getAuthorizedClient(),
   categoryId = cfg.categoryId,
@@ -172,9 +178,9 @@ async function uploadVideo({
       notifySubscribers: Boolean(notifySubscribers) && goesPublic,
       requestBody: {
         snippet: {
-          title: youtubeTitle(title, isShort),
-          description: clip(ytSafe(description), 4900),
-          tags: (tags || []).map(ytSafe).filter((t) => t.trim()).slice(0, 15),
+          title: youtubeTitle(title, isShort, hashtags),
+          description: youtubeDescription(ytSafe(description), { isShort, footer: ytSafe(footer) }),
+          tags: youtubeTags((tags || []).map(ytSafe)).slice(0, 15),
           categoryId,
           defaultLanguage: languageCode(language), // the title and description's language
           defaultAudioLanguage: languageCode(language), // the spoken language ("Video language" in Studio)

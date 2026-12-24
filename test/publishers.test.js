@@ -597,10 +597,10 @@ test('uploadVideo: "<" and ">" (math questions) become full-width signs; YouTube
   const google = fakeGoogle(t);
   const auth = { credentials: { refresh_token: 'given' } };
   const title = '৪৩তম বিসিএস গণিত 5x - x² - 6 > 0 অসমতা শর্টকাট';
-  await uploadVideo({ videoFile: file, title, description: 'x < 2 অথবা x > 3', tags: ['a<b', '<>', 'ok'], auth, isShort: true });
+  await uploadVideo({ videoFile: file, title, description: 'x < 2 অথবা x > 3', tags: ['a<b', '<>', 'ok'], auth, isShort: true, footer: 'নোট <১>' });
   const [body] = google.inserts;
   assert.equal(body.snippet.title, '৪৩তম বিসিএস গণিত 5x - x² - 6 ＞ 0 অসমতা শর্টকাট #Shorts');
-  assert.equal(body.snippet.description, 'x ＜ 2 অথবা x ＞ 3');
+  assert.equal(body.snippet.description, 'x ＜ 2 অথবা x ＞ 3\n\n#Shorts\n\nনোট ＜১＞');
   assert.deepEqual(body.snippet.tags, ['a＜b', '＜＞', 'ok']);
   for (const text of [body.snippet.title, body.snippet.description, ...body.snippet.tags]) assert.doesNotMatch(text, /[<>]/);
 });

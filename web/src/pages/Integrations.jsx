@@ -157,7 +157,7 @@ export function Field({ spec, value, draft, setDraft, values, effective, lang, i
     return (
       <label className="field in-wide">
         {spec.label}
-        <textarea lang={lang} rows={5} value={v ?? ''} disabled={blocked} onChange={(e) => set(e.target.value)} placeholder="Optional. e.g. Talk to beginners. Always give one practical step at the end. Never mention prices. Keep a calm, friendly tone." />
+        <textarea lang={lang} rows={5} value={v ?? ''} disabled={blocked} onChange={(e) => set(e.target.value)} placeholder={spec.key === 'VIDEO_INSTRUCTIONS' ? 'Optional. e.g. Talk to beginners. Always give one practical step at the end. Never mention prices. Keep a calm, friendly tone.' : 'Optional'} />
         {spec.hint && <span className="hint">{spec.hint}</span>}
       </label>
     );

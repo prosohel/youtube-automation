@@ -14,6 +14,7 @@ const { themeMenu, recentThemes } = require('./style');
 const { thumbnailPrompt, recentThumbStyles } = require('./thumbnail');
 const { EMOJI_NAMES } = require('./emoji');
 const { SCRIPT_SCHEMA, ownerInstructions, lengthPlan, minutesLabel, scriptTimeoutSec } = require('./script');
+const { metaRules, finishMeta } = require('./seo');
 const { phonePrompt, ELEMENT_KINDS, ACTIONS } = require('./phoneVisuals');
 const speech = require('./speech');
 
@@ -57,6 +58,7 @@ const TUTORIAL_SCHEMA = {
     kicker: P.kicker,
     description: P.description,
     tags: P.tags,
+    hashtags: P.hashtags,
     style: P.style,
     thumbnail: P.thumbnail,
     screens: {
@@ -89,7 +91,7 @@ const TUTORIAL_SCHEMA = {
       },
     },
   },
-  required: ['title', 'kicker', 'description', 'tags', 'style', 'thumbnail', 'screens', 'scenes'],
+  required: ['title', 'kicker', 'description', 'tags', 'hashtags', 'style', 'thumbnail', 'screens', 'scenes'],
 };
 
 /** The screenshot files, in order: what can be read and attached (jpg / png only, at most MAX_SCREENS). */
@@ -129,11 +131,7 @@ ${recent.length ? `  Do NOT pick these, they were used in the last videos: ${rec
 ${thumbnailPrompt(cfg, recentThumbStyles())}
   (thumbnail emoji names: ${EMOJI_NAMES})
 
-Metadata rules:
-- title: under 70 characters, the task the viewer searches for (e.g. "হোয়াটসঅ্যাপে লাস্ট সিন লুকানোর নিয়ম"), no clickbait.
-- kicker: a 1-3 word tag in ${cfg.language} (e.g. "ফোন টিপস"), no punctuation.
-- description: 2-3 short paragraphs listing the steps, then 3 relevant hashtags on the last line.
-- tags: 8-12 tags.`;
+${metaRules({ language: cfg.language, title: 'It names the task the viewer searches for (e.g. "হোয়াটসঅ্যাপে লাস্ট সিন লুকানোর নিয়ম").', body: 'List the steps in their order.', kicker: `- kicker: a 1-3 word tag in ${cfg.language} (e.g. "ফোন টিপস"), no punctuation.` })}`;
 }
 
 /**
@@ -166,7 +164,7 @@ async function writeTutorialScript(topic, files, { log: say = () => {} } = {}) {
     if (!script.scenes || !script.scenes.length) throw new Error('Tutorial script has no scenes');
     if (!Array.isArray(script.screens) || !script.screens.length) throw new Error('Tutorial script has no redrawn screens');
     log(`Tutorial: "${script.title}" - ${script.scenes.length} scenes from ${script.screens.length} screens`);
-    return script;
+    return finishMeta(script);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

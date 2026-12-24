@@ -67,11 +67,14 @@ function pickVideo(videos, platform, pick = 'oldest') {
 
 const hashtags = (tags = []) => tags.map((t) => `#${String(t).replace(/[\s#]+/g, '')}`).filter((t) => t.length > 1).join(' ');
 
+/** The script's own hashtags; a video from before it had them uses its tags. */
+const captionTags = (script) => (script.hashtags && script.hashtags.length ? script.hashtags : script.tags);
+
 function renderCaption(template, video) {
   return (template || DEFAULT_CAPTION)
     .replace(/\{title\}/g, video.title || '')
     .replace(/\{description\}/g, video.description || '')
-    .replace(/\{hashtags\}/g, hashtags(video.script && video.script.tags))
+    .replace(/\{hashtags\}/g, hashtags(captionTags(video.script || {})))
     .trim();
 }
 

@@ -76,6 +76,7 @@ async function main() {
       title: script.title,
       description: script.description,
       tags: script.tags,
+      hashtags: script.hashtags,
     });
     saveHistory({ topic: topic.topic, title: script.title, url, theme: theme.id, direction: summarizeDirection(direction), graphics: summarizeGraphics(script.scenes), thumb: thumbnail.style });
     return;

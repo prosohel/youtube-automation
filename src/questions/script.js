@@ -12,6 +12,7 @@ const { LIMIT } = require('../examVisuals');
 const { EMOJI_NAMES } = require('../emoji');
 const { thumbnailPrompt, recentThumbStyles } = require('../thumbnail');
 const { SCRIPT_SCHEMA } = require('../script');
+const { metaRules, finishMeta } = require('../seo');
 
 const LETTERS = ['ক', 'খ', 'গ', 'ঘ'];
 const PAUSE = 'ভিডিও থামিয়ে চেষ্টা করুন';
@@ -49,6 +50,7 @@ function scriptSchema(count) {
       kicker: text,
       description: text,
       tags: { type: 'array', items: text },
+      hashtags: { type: 'array', items: text },
       style: SCRIPT_SCHEMA.properties.style,
       thumbnail: SCRIPT_SCHEMA.properties.thumbnail,
       hook: { type: 'object', properties: { narration: text, headline: text }, required: ['narration', 'headline'] },
@@ -65,7 +67,7 @@ function scriptSchema(count) {
       },
       outro: { type: 'object', properties: { narration: text }, required: ['narration'] },
     },
-    required: ['title', 'kicker', 'description', 'tags', 'style', 'thumbnail', 'hook', 'questions', 'outro'],
+    required: ['title', 'kicker', 'description', 'tags', 'hashtags', 'style', 'thumbnail', 'hook', 'questions', 'outro'],
   };
 }
 
@@ -141,11 +143,7 @@ ${thumbnailPrompt({ ...cfg, visuals: 'motion' }, recentThumbStyles())}
 - Emoji names: ${EMOJI_NAMES}.
 - The thumbnail opens the video, before any countdown: nothing on it (text, highlight, number, tag, left, right) may show or hint an answer, such as the right option or its number.
 
-Metadata rules:
-- title: under 70 characters, includes the search phrase naturally, no clickbait lies. It never gives away an answer.
-- kicker: a 1-3 word tag in ${cfg.language} naming what kind of video this is (e.g. "বিসিএস গণিত", "চাকরির প্রস্তুতি", "প্রশ্ন সমাধান"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation. It never gives away an answer.
-- description: 2-3 short paragraphs, then 3 relevant hashtags on the last line. Do not add a link: the exam page's link is added for you.
-- tags: 8-12 tags.`;
+${metaRules({ language: cfg.language, title: 'It never gives away an answer.', body: 'Say which exam and subject the questions are from and what they test, and ask the viewer to try first; nothing in the description, tags or hashtags may give away or hint an answer.', kicker: `- kicker: a 1-3 word tag in ${cfg.language} naming what kind of video this is (e.g. "বিসিএস গণিত", "চাকরির প্রস্তুতি", "প্রশ্ন সমাধান"), shown small on the video's title cards and used as the thumbnail tag when the thumbnail has none. Not the title, not a sentence, no punctuation. It never gives away an answer.` })}`;
 }
 
 const retryNote = (problems) =>
@@ -602,20 +600,21 @@ function publicText(script, qs) {
   const lines = tidyLines(script.description).split('\n');
   const hashtags = /^#/.test(lines[lines.length - 1]) ? lines.pop().split(/\s+/).filter((h) => h && keep(h)).join(' ') : '';
   const paragraphs = lines.join('\n').split(/\n\s*\n/).map(tidyLines).filter((p) => p && keep(p));
-  return { description: [...paragraphs, hashtags].filter(Boolean).join('\n\n'), tags, dropped };
+  return { description: [...paragraphs, hashtags].filter(Boolean).join('\n\n'), tags, hashtags: hashtags.split(' ').filter(Boolean).map((h) => h.slice(1)), dropped };
 }
 
 function build(info, parts) {
   const p = parts && typeof parts === 'object' ? parts : {};
-  return {
+  return finishMeta({
     title: p.title || info.topic,
     kicker: p.kicker,
     description: p.description,
     tags: Array.isArray(p.tags) ? p.tags : [],
+    hashtags: p.hashtags,
     style: p.style || {},
     thumbnail: p.thumbnail,
     scenes: assembleScenes(info, p),
-  };
+  });
 }
 
 /**
@@ -651,11 +650,12 @@ async function writeQuestionScript(topicInfo, deps = {}) {
     // future change fails the video rather than publish an answer early.
     if (left.length) throw new Error(`Question script still gives an answer away: ${left.join(' ')}`);
   }
-  const { description, tags, dropped } = publicText(script, topicInfo.questions);
+  const { description, tags, hashtags, dropped } = publicText(script, topicInfo.questions);
   if (dropped.length) {
     await d.log(`Question script: dropped from the description and tags as they give an answer away: ${dropped.map(quote).join(' | ')}`);
   }
   script.tags = tags;
+  script.hashtags = hashtags;
   script.description = withSourceLink(description, topicInfo.sourceUrl);
   return script;
 }
