@@ -4,6 +4,7 @@ import { bodyFont, headFont } from '../shared';
 import { wordStarts } from '../timeline';
 import { FRAME_BOX, PERSON_H, PERSON_W, Person } from './People';
 import { Items } from './Assets';
+import { Objects } from './Objects';
 import { Place } from './Places';
 import { CallScreen, CalendarScreen, ChatScreen, ClockScreen, IncomingScreen, NotebookScreen, ResultsScreen, ScoreScreen, TextScreen } from './Screens';
 
@@ -136,6 +137,7 @@ const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
   const box = two ? [-20, 40, 440, 600] : FRAME_BOX[s.frame] || FRAME_BOX.mid;
   const push = clamp01(lf / Math.max(1, dur));
   const cam = camera({ W, H, px: W / 2, s: sc, box: two ? [box[0] - gap / sc / 2, box[1], box[2] + gap / sc, box[3]] : box, push });
+  const objects = { objects: s.objects, W, H, s: sc, cam, two, say: Boolean(s.say), lf, ink: inkFor(W, sc * cam.zoom) };
   const speaker = s.say ? (two ? (s.sayBy === 'b' ? 1 : 0) : 0) : -1;
   if (!two && s.a.mood === 'sleep') {
     return (
@@ -153,12 +155,14 @@ const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
         <g transform={`translate(${cam.tx} ${cam.ty}) scale(${cam.zoom}) translate(${-cam.fx} ${-cam.fy})`}>
           <Place name={s.place} W={W} H={H} night={s.night} t={lf} />
           <Items items={s.items} W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
+          <Objects {...objects} />
           {people.map((p, i) => (
             <g key={i} transform={`translate(${xs[i] - (PERSON_W * sc) / 2} ${cam.top}) scale(${sc})`}>
               <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} gesture={i === speaker ? gesture : 0} ink={inkFor(W, sc * cam.zoom)} />
             </g>
           ))}
           <Items items={s.items} front W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
+          <Objects {...objects} front />
           {s.tag ? people.map((p, i) => <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + 40 * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
         </g>
       </svg>

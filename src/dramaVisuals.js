@@ -30,6 +30,7 @@ const MAX_SHOTS = 4;
 const MAX_CAST = 10;
 
 const { checkItems } = require('./dramaAssets');
+const { checkObjects, needsGround, objectsPrompt, whereOf } = require('./dramaObjects');
 
 let clipFn = null;
 /** Grapheme-safe clip (src/graphics.js; required lazily, graphics.js requires this file). */
@@ -105,6 +106,10 @@ const SHOT = {
     if (bool(s.tag) && out.a.name) out.tag = true;
     const items = checkItems(s.items); // scenery Claude drew for this story (src/dramaAssets.js)
     if (items.length) out.items = items;
+    let objects = checkObjects(s.objects); // ready-made things around them (src/dramaObjects.js)
+    if (out.frame === 'close') objects = objects.filter((o) => whereOf(o) === 'air');
+    else if (needsGround(objects)) out.frame = 'full'; // a waist-up shot would cut off a frog, a table
+    if (objects.length) out.objects = objects;
     return out;
   },
   two(s, cast) {
@@ -121,6 +126,8 @@ const SHOT = {
     if (bool(s.tag)) out.tag = true;
     const items = checkItems(s.items);
     if (items.length) out.items = items;
+    const objects = checkObjects(s.objects, { two: true });
+    if (objects.length) out.objects = objects;
     return out;
   },
   chat(s, cast) {
@@ -272,6 +279,7 @@ function dramaPrompt(language) {
     '  Shot kinds (who / with are cast ids):',
     `  - {"kind":"person","who":"sumaiya","mood":"cry","pose":"face","place":"bedroom","frame":"close"}: one person. mood: ${MOODS.join('|')} (laugh: laughing out loud; scared: frightened, a sweat drop; worried: anxious; shy: eyes down, blushing; proud: chin up, a smirk; love: heart eyes; tired: heavy eyelids; sleep: asleep in bed); pose: ${POSES.join('|')} (walk: walking; sit: sitting on a chair; chest: hand on the heart; face: one hand wiping tears; cover: both hands over the face; head: both hands on the head, despair; phone: phone at the ear; hold: holding "hold": ${HOLDS.join('|')}; arms: arms crossed; hips: hands on the hips, scolding; shrug: palms up, "what can I do"; pray: hands raised in munajat; clap: clapping; thumbs: thumbs up; hug: arms out to hug, use it in a "two" shot); place: ${PLACES.join('|')}; frame: close (face, for emotion) | mid (waist up) | full. Optional "say": the words this person says, in a speech bubble (max ${L.say} characters, use it for the key lines of dialogue); "night": true for a dark night room; "tag": true shows their name over them (first appearance).`,
     `  - {"kind":"two","who":"ma","with":"sumaiya","mood":"sad","withMood":"cry","pose":"chest","withPose":"face","place":"home","say":"কাঁদিস না মা","sayBy":"who"}: two people facing each other; "sayBy": who|with says the bubble line.`,
+    objectsPrompt(),
     `  - {"kind":"chat","who":"lamiya","name":"লামিয়া","messages":[{"me":false,"text":"দোস্ত কাল রেজাল্ট"},{"me":true,"text":"ভয় লাগতেছে"}],"typing":"আমি টিকিনি"}: a WhatsApp-style phone chat with that person; 1-5 messages (max ${L.msg} characters each) appear one by one; "typing" (optional) is being typed in the box.`,
     '  - {"kind":"call","who":"lamiya","mood":"happy","night":true}: a video call on a laptop, that person on the screen.',
     `  - {"kind":"incoming","name":"রিয়া (কোচিং)","status":"কল করছে..."}: a phone ringing on the table (status max ${L.status}).`,

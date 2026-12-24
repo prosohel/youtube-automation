@@ -16,7 +16,8 @@ const WIDTH = { small: 0.3, medium: 0.5, large: 0.7 }; // the most of the view's
 
 const PROP = { 'fill-opacity': 'fillOpacity', 'stroke-opacity': 'strokeOpacity', 'stroke-width': 'strokeWidth', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin' };
 
-function build(node, ink, key) {
+/** A checked element tree as React elements, every outline `ink` wide (in the tree's own units). */
+export function build(node, ink, key) {
   const props = { key };
   for (const [k, v] of Object.entries(node.attrs || {})) props[PROP[k] || k] = v;
   if (props.stroke && props.stroke !== 'none') {

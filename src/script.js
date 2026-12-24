@@ -7,6 +7,7 @@ const { directionPrompt, recentDirection } = require('./direction');
 const { BASIC_TYPES, LIBRARY_TYPES, graphicsPrompt, recentGraphics } = require('./graphics');
 const { STORY_TYPES, storyPrompt } = require('./storyVisuals');
 const { DRAMA_TYPES, dramaPrompt } = require('./dramaVisuals');
+const { OBJECT_AT, WHERE } = require('./dramaObjects');
 const { DEV_TYPES, devPrompt } = require('./devVisuals');
 const { EMOJI_NAMES } = require('./emoji');
 const { STYLES: THUMB_STYLES, thumbnailPrompt, recentThumbStyles } = require('./thumbnail');
@@ -38,6 +39,7 @@ const DRAMA_SHOT = {
     sayBy: { type: 'string' },
     night: { type: 'boolean' },
     tag: { type: 'boolean' },
+    objects: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, at: { type: 'string', enum: OBJECT_AT }, where: { type: 'string', enum: WHERE } }, required: ['name'] } },
     name: { type: 'string' },
     status: { type: 'string' },
     messages: { type: 'array', items: { type: 'object', properties: { me: { type: 'boolean' }, text: { type: 'string' } }, required: ['text'] } },

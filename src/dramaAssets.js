@@ -9,6 +9,8 @@
 // so Redo and re-render keep working. The renderer builds React elements from the tree (src/remotion/drama/Assets.jsx).
 // Checking a stored tree again gives the same tree.
 
+const { OBJECT_NAMES, OBJECT_AT, WHERE, TALL, nameOf, isReady, whereOf, checkObjects, needsGround } = require('./dramaObjects');
+
 const log = (...a) => require('./util').log(...a);
 
 const TAGS = ['g', 'rect', 'circle', 'ellipse', 'path', 'polygon', 'polyline', 'line'];
@@ -311,6 +313,13 @@ function bboxOf(tree) {
 const AT = ['far-left', 'left', 'center', 'right', 'far-right'];
 const SIZES = ['small', 'medium', 'large'];
 
+/** A drawing checked and measured: { tree, box }, or null when nothing drawable is in it. Takes a tree or SVG text. */
+function drawing(input) {
+  const checked = sanitizeSvg(input);
+  const box = checked && bboxOf(checked.tree);
+  return box ? { tree: checked.tree, box } : null;
+}
+
 /** A shot's items, cleaned: each { tree, at, size, front }, at most LIMITS.items. Takes `tree` (stored) or `svg` (text). */
 function checkItems(items) {
   const out = [];
@@ -361,6 +370,11 @@ const ASSET_SCHEMA = {
   },
   required: ['assets', 'placements'],
 };
+// Things the narration names that no shot shows yet: put in the shot as objects, and drawn if the library lacks them.
+ASSET_SCHEMA.properties.missing = {
+  type: 'array',
+  items: { type: 'object', properties: { scene: { type: 'integer' }, shot: { type: 'integer' }, name: { type: 'string' }, at: { type: 'string', enum: OBJECT_AT }, where: { type: 'string', enum: WHERE } }, required: ['scene', 'shot', 'name', 'where'] },
+};
 
 /** The shots that can carry scenery (person / two) as { scene, shot, place, say }. */
 function sceneryShots(script) {
@@ -368,40 +382,153 @@ function sceneryShots(script) {
   (script.scenes || []).forEach((s, si) => {
     const shots = s && s.visual && s.visual.type === 'drama' && Array.isArray(s.visual.shots) ? s.visual.shots : [];
     shots.forEach((sh, hi) => {
-      if (sh && (sh.kind === 'person' || sh.kind === 'two')) out.push({ scene: si, shot: hi, place: sh.place, say: sh.say || '' });
+      if (sh && (sh.kind === 'person' || sh.kind === 'two')) out.push({ scene: si, shot: hi, place: sh.place, say: sh.say || '', objects: (sh.objects || []).map((o) => `${o.name} (${o.at})`) });
     });
   });
   return out;
 }
 
+/** How any picture is drawn: the same rules for scenery and for objects drawn to order. */
+const DRAW_RULES = `- Flat colours, the same cartoon look as the cast: warm earthy palette (greens #3f9a72, #8fbf6a, browns #9a6a43, #7a5233, creams #fbf6ea, #e9dcc0, reds #d9483c, yellows #f1c63d, blues #3b7bd4) and ONE dark brown outline colour #5a3524 (stroke="#5a3524" stroke-linejoin="round") on the main shapes. The outline width is set when drawing, so give stroke-width 4.
+- Use ONLY these elements: g, rect, circle, ellipse, path, polygon, polyline, line. Colours as hex in fill / stroke attributes. NOT allowed (they are dropped): gradients, filters, defs, style, text, image, use, animation, class, url(...), named CSS variables.`;
+
 const assetPrompt = (script, shots) => `You are the set designer of a short animated Bangladeshi family/school drama. The fixed places (home, bedroom, study, kitchen, classroom, coaching, street, village, office, shop, plain) already have walls, floors and a few furniture pieces. Draw the extra scenery and props this story needs that those places do NOT have, so each place looks like this story's own.
 
 STORY: ${script.title || ''}. ${script.description || ''}
 SHOTS (scene/shot index, its place, the line spoken):
-${shots.map((s) => `- scene ${s.scene} shot ${s.shot}: place ${s.place}${s.say ? `, says "${s.say}"` : ''}`).join('\n')}
+${shots.map((s) => `- scene ${s.scene} shot ${s.shot}: place ${s.place}${s.say ? `, says "${s.say}"` : ''}${s.objects && s.objects.length ? `, already has ${s.objects.join(', ')}` : ''}`).join('\n')}
 NARRATION by scene:
 ${(script.scenes || []).map((s, i) => `${i}: ${String((s && s.narration) || '').slice(0, 160)}`).join('\n')}
 
-Return up to ${LIMITS.assets} assets (only ones the story really uses: for example a rickshaw, a tea stall, a banana tree, a hospital bed, a school gate, a pond, a notice board, a bicycle) and where each goes.
+Return up to ${LIMITS.assets} assets (only ones the story really uses: for example a tea stall, a banana tree, a hospital bed, a school gate, a pond, a notice board) and where each goes.
+Do NOT draw these, they are ready-made and already placed where the story needs them: ${OBJECT_NAMES.join(', ')}. Place nothing on a side of a shot that already has one of them.
 HOW TO DRAW an asset (the "svg" field, SVG markup, no <svg> wrapper needed):
 - A 400 x 400 box. The object stands on the ground at y=380, centred horizontally (x around 200), and fills most of the box (it is scaled to its drawn size, so draw it big, not tiny in a corner). Draw only the object: no ground, no sky, no background rectangle.
 - Things a person holds or wears (an umbrella in a hand, a bag, a phone, a book) are NOT assets: people hold those through their own poses. An object lying on the ground by itself (a fallen umbrella, a bicycle, a basket) is fine.
-- Flat colours, the same cartoon look as the cast: warm earthy palette (greens #3f9a72, #8fbf6a, browns #9a6a43, #7a5233, creams #fbf6ea, #e9dcc0, reds #d9483c, yellows #f1c63d, blues #3b7bd4) and ONE dark brown outline colour #5a3524 (stroke="#5a3524" stroke-linejoin="round") on the main shapes. The outline width is set when drawing, so give stroke-width 4.
-- Use ONLY these elements: g, rect, circle, ellipse, path, polygon, polyline, line. Colours as hex in fill / stroke attributes. NOT allowed (they are dropped): gradients, filters, defs, style, text, image, use, animation, class, url(...), named CSS variables.
+${DRAW_RULES}
 - At most 40 elements per asset. Draw things in their real proportions: a tree or a lamp post is tall and narrow (about twice as tall as wide), a rickshaw is wide and low. Chunky, simple shapes: nothing thinner than about 12 units (the picture is shown small, a thin leaf or hairline disappears). Pick fills that stand out from green grass and blue sky: a tree trunk is brown, not green.
 PLACEMENT ("placements"): for the shots above where it helps, up to ${LIMITS.items} items each: asset (an id you drew), at (far-left | left | right | far-right: beside the people; center: far behind them, use it only for a big background object), size (small: below a person's waist, e.g. a basket or a bicycle | medium: about a person's height, e.g. a rickshaw, a door, a bench | large: taller than a person, e.g. a tree, a hut, a tea stall; it is scaled against the people, so pick by the real-life size), front (true only for a low prop in front of the people's feet, rare). Never block the middle: the people stand there. A shot may have no items. Do not put an asset on every shot.
-Asset ids: short lowercase latin.`;
+Asset ids: short lowercase latin.
+MISSING ("missing"): read the narration again. When it names a visible thing (an animal, food, a tool, a vehicle, furniture) that no shot of that scene has among its objects, list it here instead of drawing it as an asset (assets are for the setting: buildings, trees, stalls, gates): scene, shot (the one that fits best), name (a ready-made name above when there is one, else a plain English name; do not draw it here, it is drawn next), at (${OBJECT_AT.join(' | ')}), where (air: flies | top: on a table | big: stands beside the people | low: on the floor). At most ${MAX_ADDED}. Empty when nothing is missing.`;
+
+/* ---------- objects drawn to order ---------- */
+
+const MAX_ADDED = 4; // things the scenery call may add
+const MAX_DRAWN = 12; // different objects drawn for one video
+const PER_CALL = 4; // drawn by one call; the calls run side by side, so many objects take no longer than a few
+
+const OBJECT_SCHEMA = {
+  type: 'object',
+  properties: { objects: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, svg: { type: 'string' }, tall: { type: 'number' } }, required: ['name', 'svg', 'tall'] } } },
+  required: ['objects'],
+};
+
+const SPOT = { air: 'flies or floats in the air', top: 'stands on a table', big: 'stands on the ground beside the people', low: 'lies or sits on the floor' };
+
+const objectPrompt = (script, list) => `You draw the props of a short animated Bangladeshi family/school drama. Draw each of these ${list.length} objects, every one of them, as they look in Bangladesh.
+
+STORY: ${script.title || ''}. ${script.description || ''}
+OBJECTS:
+${list.map((o) => `- "${o.name}": ${SPOT[o.where]}; tall between ${TALL[o.where][0]} and ${TALL[o.where][2]}`).join('\n')}
+
+For each return: name (exactly as above), tall (its height in percent of a grown person's height, true to life but small things a little larger so they read on a phone) and svg (SVG markup, no <svg> wrapper needed):
+- A 400 x 400 box, the object as big as fits, its lowest point at y=380 and centred at x=200, in its real proportions. Only the object: no ground, no shadow, no background. An animal or a vehicle faces RIGHT.
+${DRAW_RULES}
+- 8 to 40 elements: recognisable at a glance, with the details that make it that thing. Chunky shapes, nothing thinner than about 12 units.`;
+
+const dramaShots = (script) => (script.scenes || []).flatMap((s) => (s && s.visual && s.visual.type === 'drama' && Array.isArray(s.visual.shots) ? s.visual.shots : []));
 
 /**
- * Asks Claude for the scenery of a checked drama script and puts the result in the shots as `items`. Never throws:
- * on any failure the script comes back unchanged and the video uses the library places alone.
+ * Draws every object the shots name that the library lacks and that has no drawing yet: once per name, put in every
+ * shot that names it. What failed is asked for once more; what still has no drawing is taken out of the shots.
+ */
+async function drawMissing(script, askJson) {
+  const shots = dramaShots(script).filter((sh) => Array.isArray(sh.objects));
+  const wanted = new Map();
+  for (const o of shots.flatMap((sh) => sh.objects)) if (!isReady(o.name) && !o.tree && !wanted.has(o.name) && wanted.size < MAX_DRAWN) wanted.set(o.name, { name: o.name, where: whereOf(o) });
+  const done = new Map();
+  for (let round = 0; round < 2 && done.size < wanted.size; round++) {
+    const left = [...wanted.values()].filter((o) => !done.has(o.name));
+    const parts = [];
+    for (let i = 0; i < left.length; i += PER_CALL) parts.push(left.slice(i, i + PER_CALL));
+    await Promise.all(parts.map(async (part) => {
+      try {
+        const res = await askJson({ prompt: objectPrompt(script, part), schema: OBJECT_SCHEMA, name: 'objects', description: 'Drawn objects for a drama', maxTokens: 12000 });
+        for (const r of Array.isArray(res && res.objects) ? res.objects : []) {
+          const name = nameOf(r && r.name);
+          const d = part.some((o) => o.name === name) ? drawing(r.svg) : null;
+          if (d) done.set(name, { ...d, tall: Number(r.tall) });
+        }
+      } catch (e) {
+        require('./cancel').throwIfStopped?.();
+        log(`Drama objects: a drawing call failed: ${e.message}`);
+      }
+    }));
+  }
+  for (const sh of shots) {
+    const objects = checkObjects(sh.objects.map((o) => (done.has(o.name) && !o.tree ? { ...o, ...done.get(o.name) } : o)).filter((o) => isReady(o.name) || o.tree), { two: sh.kind === 'two' });
+    if (objects.length) sh.objects = objects;
+    else delete sh.objects;
+  }
+  if (wanted.size) {
+    const lost = [...wanted.keys()].filter((n) => !done.has(n));
+    log(`Drama objects: drew ${[...done.keys()].join(', ') || 'none'}${lost.length ? `; could not draw ${lost.join(', ')}` : ''}`);
+  }
+}
+
+/** Adds one object to a shot when it can show there (the checker keeps the limits); true when it is in. */
+function addObject(shot, add) {
+  const name = nameOf(add.name);
+  if (!name || (shot.kind === 'person' && shot.a && shot.a.mood === 'sleep')) return false; // asleep: only the bed is shown
+  if (shot.frame === 'close' && whereOf({ ...add, name }) !== 'air') return false; // a face shot: no room, no ground
+  const objects = checkObjects([...(shot.objects || []), add], { two: shot.kind === 'two' });
+  if (!objects.some((o) => o.name === name)) return false;
+  shot.objects = objects;
+  if (shot.kind === 'person' && shot.frame === 'mid' && needsGround(objects)) shot.frame = 'full';
+  return true;
+}
+
+/** Puts the things the scenery call found missing into their shots. */
+function addMissing(script, missing) {
+  for (const m of (Array.isArray(missing) ? missing : []).slice(0, MAX_ADDED)) {
+    const scene = m && (script.scenes || [])[m.scene];
+    const shot = scene && scene.visual && scene.visual.type === 'drama' && Array.isArray(scene.visual.shots) ? scene.visual.shots[m.shot] : null;
+    if (shot && (shot.kind === 'person' || shot.kind === 'two')) addObject(shot, { name: m.name, at: m.at, where: m.where });
+  }
+}
+
+/**
+ * The pictures of a checked drama script: objects the library lacks are drawn and scenery is designed, side by side;
+ * then what the scenery call found missing is added and drawn. Never throws.
  */
 async function withAssets(script, { ask } = {}) {
+  const askJson = ask || require('./llm').askJson;
+  try {
+    const found = [];
+    // scenery first: its prompt reads the shots' objects before the drawings land in them
+    const scenery = withScenery(script, askJson, found);
+    await Promise.all([scenery, drawMissing(script || {}, askJson)]);
+    if (found.length) {
+      addMissing(script, found);
+      await drawMissing(script, askJson);
+    }
+  } catch (e) {
+    log(`Drama objects skipped: ${e.message}`);
+  }
+  return script;
+}
+
+/**
+ * Asks Claude for the scenery of a checked drama script and puts the result in the shots as `items`; things it found
+ * missing are pushed to `found`. Never throws:
+ * on any failure the script comes back unchanged and the video uses the library places alone.
+ */
+async function withScenery(script, askJson, found) {
   try {
     const shots = sceneryShots(script || {});
     if (!shots.length) return script;
-    const askJson = ask || require('./llm').askJson;
     const res = await askJson({ prompt: assetPrompt(script, shots), schema: ASSET_SCHEMA, name: 'set', description: 'Scenery assets for a drama and where they go', maxTokens: 12000 });
+    if (Array.isArray(res && res.missing)) found.push(...res.missing);
     const assets = checkAssets(res && res.assets);
     const drawn = assets.length;
     const kept = assets.reduce((n, a) => n + a.stats.kept, 0);
@@ -415,8 +542,16 @@ async function withAssets(script, { ask } = {}) {
       const scene = scenes[p && p.scene];
       const shot = scene && scene.visual && Array.isArray(scene.visual.shots) ? scene.visual.shots[p.shot] : null;
       if (!shot || (shot.kind !== 'person' && shot.kind !== 'two')) continue;
-      const items = checkItems((Array.isArray(p.items) ? p.items : []).map((it) => ({ ...it, tree: byId[it && it.asset] && byId[it.asset].tree })).filter((it) => it.tree));
-      if (items.length) shot.items = items;
+      // a small prop (a pot, a basket) becomes an object: scenery gives way to the people in a crowded shot, objects do not
+      const placed = (Array.isArray(p.items) ? p.items : []).filter((it) => {
+        const a = it && it.size === 'small' ? byId[it.asset] : null;
+        return !a || !addObject(shot, { name: a.name, at: String(it.at).replace('far-', ''), where: 'big', tree: a.tree, tall: 24 });
+      });
+      const items = checkItems(placed.map((it) => ({ ...it, tree: byId[it && it.asset] && byId[it.asset].tree })).filter((it) => it.tree));
+      // a side where a ready-made object already stands stays its own
+      const full = (shot.objects || []).filter((o) => whereOf(o) === 'big').map((o) => o.at);
+      const room = items.filter((it) => !full.includes(it.at.replace('far-', '')));
+      if (room.length) shot.items = room;
     }
     return script;
   } catch (e) {
@@ -425,4 +560,4 @@ async function withAssets(script, { ask } = {}) {
   }
 }
 
-module.exports = { bboxOf, sanitizeSvg, checkItems, checkAssets, withAssets, sceneryShots, assetPrompt, ASSET_SCHEMA, AT, SIZES, LIMITS, INK };
+module.exports = { drawing, drawMissing, objectPrompt, bboxOf, sanitizeSvg, checkItems, checkAssets, withAssets, sceneryShots, assetPrompt, ASSET_SCHEMA, AT, SIZES, LIMITS, INK };

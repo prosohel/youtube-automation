@@ -272,6 +272,16 @@ module.exports = [
         ];
         const e = (name, shot) => ({ name, cast: cast2, narration, visual: { type: 'drama', shots: [shot] } });
         return [
+          // ready-made objects (src/dramaObjects.js); between them these samples show every one
+          e('drama-obj-frog', { kind: 'person', who: 'rafi', mood: 'scared', pose: 'stand', place: 'village', frame: 'full', objects: [{ name: 'frog', at: 'left' }, { name: 'snake', at: 'right' }, { name: 'bird', at: 'left' }] }),
+          e('drama-obj-cricket', { kind: 'person', who: 'rafi', mood: 'happy', pose: 'thumbs', place: 'village', frame: 'full', objects: [{ name: 'cricketBat', at: 'left' }, { name: 'ball', at: 'center' }, { name: 'kite', at: 'right' }] }),
+          e('drama-obj-snacks', { kind: 'two', who: 'ma', with: 'rafi', mood: 'happy', withMood: 'happy', place: 'home', say: 'নাস্তা খেয়ে নে বাবা', sayBy: 'who', objects: [{ name: 'snacks', at: 'center' }, { name: 'tea' }, { name: 'cat', at: 'right' }] }),
+          e('drama-obj-study', { kind: 'person', who: 'nadia', mood: 'think', pose: 'hold', hold: 'book', place: 'classroom', frame: 'full', objects: [{ name: 'pencil', at: 'right' }, { name: 'books' }, { name: 'schoolBag', at: 'left' }] }),
+          e('drama-obj-bat', { kind: 'person', who: 'tumpa', mood: 'scared', pose: 'head', place: 'village', frame: 'mid', night: true, objects: [{ name: 'flyingBat', at: 'left' }] }),
+          e('drama-obj-yard', { kind: 'two', who: 'dadi', with: 'chacha', mood: 'happy', withMood: 'laugh', place: 'village', objects: [{ name: 'goat', at: 'left' }, { name: 'hen', at: 'center' }, { name: 'crow', at: 'center' }] }),
+          e('drama-obj-sick', { kind: 'person', who: 'baba', mood: 'tired', pose: 'sit', place: 'bedroom', frame: 'full', objects: [{ name: 'medicine', at: 'right' }, { name: 'fruits' }, { name: 'plant', at: 'left' }] }),
+          e('drama-obj-street', { kind: 'person', who: 'sabbir', mood: 'happy', pose: 'wave', place: 'street', frame: 'full', objects: [{ name: 'bicycle', at: 'left' }, { name: 'dog', at: 'right' }, { name: 'parrot', at: 'left' }] }),
+          e('drama-obj-gift', { kind: 'person', who: 'ma', mood: 'happy', pose: 'clap', place: 'home', frame: 'full', objects: [{ name: 'gift', at: 'right' }, { name: 'chair', at: 'left' }, { name: 'butterfly', at: 'left' }] }),
           // talking with the arms at rest: the speaker's hands gesture (look at several frames: --at=0,9,20,36)
           e('drama-talk', { kind: 'two', who: 'rafi', with: 'baba', pose: 'stand', withPose: 'stand', place: 'home', say: 'বাবা, একটা কথা ছিল', sayBy: 'who' }),
           e('drama-talk-saree', { kind: 'person', who: 'ma', pose: 'stand', place: 'home', frame: 'mid', say: 'শোন বাবা, কথাটা মন দিয়ে শোন' }),
