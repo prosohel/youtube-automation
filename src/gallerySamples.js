@@ -270,8 +270,37 @@ module.exports = [
           { id: 'tumpa', kind: 'woman', name: 'টুম্পা', skin: '3', color: 'yellow' },
           { id: 'sabbir', kind: 'boy', name: 'সাব্বির', skin: '3', color: 'blue', outfit: 'school' },
         ];
+        const cast3 = [
+          { id: 'mishu', kind: 'littleboy', name: 'মিশু', skin: '2', color: 'orange' },
+          { id: 'babu', kind: 'baby', name: 'বাবু', skin: '1', color: 'yellow' },
+          { id: 'tuni', kind: 'littlegirl', name: 'টুনি', skin: '1', color: 'pink' },
+          { id: 'sirt', kind: 'man', name: 'স্যার', skin: '2', color: 'maroon', outfit: 'teacher' },
+          { id: 'madam', kind: 'woman', name: 'ম্যাডাম', skin: '1', color: 'teal', outfit: 'teacher' },
+          { id: 'daktar', kind: 'woman', name: 'ডাক্তার', skin: '2', color: 'blue', outfit: 'doctor' },
+          { id: 'daktarm', kind: 'father', name: 'ডাক্তার', skin: '2', color: 'green', outfit: 'doctor' },
+          { id: 'police', kind: 'man', name: 'পুলিশ', skin: '2', color: 'blue', outfit: 'police' },
+          { id: 'dokandar', kind: 'grandpa', name: 'দোকানদার', skin: '3', color: 'green', outfit: 'shopkeeper' },
+          { id: 'ma', kind: 'mother', name: 'মা', skin: '2', color: 'maroon' },
+        ];
+        const k = (name, shot) => ({ name, cast: cast3, narration, visual: { type: 'drama', shots: [shot] } });
         const e = (name, shot) => ({ name, cast: cast2, narration, visual: { type: 'drama', shots: [shot] } });
         return [
+          // small children and people at work
+          k('drama-kids', { kind: 'two', who: 'mishu', with: 'tuni', mood: 'laugh', withMood: 'happy', pose: 'wave', place: 'home', tag: true }),
+          k('drama-kid-ma', { kind: 'two', who: 'tuni', with: 'ma', mood: 'cry', withMood: 'worried', pose: 'face', place: 'bedroom', tag: true }),
+          k('drama-baby', { kind: 'person', who: 'babu', mood: 'laugh', place: 'home', frame: 'full' }),
+          k('drama-baby-close', { kind: 'person', who: 'babu', mood: 'cry', place: 'bedroom', frame: 'close' }),
+          k('drama-baby-two', { kind: 'two', who: 'tuni', with: 'babu', mood: 'happy', pose: 'clap', place: 'home', tag: true }),
+          k('drama-baby-ma', { kind: 'two', who: 'ma', with: 'babu', mood: 'happy', withMood: 'laugh', place: 'home', say: 'বাবু হাসছে!', objects: ['football', 'cat'] }),
+          k('drama-baby-held', { kind: 'two', who: 'ma', with: 'daktar', hold: 'baby', mood: 'worried', place: 'office' }),
+          k('drama-baby-sleep', { kind: 'person', who: 'babu', mood: 'sleep', place: 'bedroom' }),
+          k('drama-kid-close', { kind: 'person', who: 'mishu', mood: 'shocked', place: 'street', frame: 'close' }),
+          k('drama-kid-mid', { kind: 'person', who: 'tuni', mood: 'happy', pose: 'clap', place: 'village', frame: 'mid' }),
+          k('drama-kid-sleep', { kind: 'person', who: 'mishu', mood: 'sleep', place: 'bedroom' }),
+          k('drama-teachers', { kind: 'two', who: 'sirt', with: 'madam', withMood: 'happy', pose: 'point', place: 'classroom' }),
+          k('drama-doctors', { kind: 'two', who: 'daktar', with: 'daktarm', mood: 'worried', place: 'office' }),
+          k('drama-police', { kind: 'two', who: 'police', with: 'dokandar', mood: 'angry', withMood: 'scared', pose: 'hips', withPose: 'shrug', place: 'shop' }),
+          k('drama-doctor-sit', { kind: 'person', who: 'daktar', mood: 'think', pose: 'sit', place: 'office', frame: 'full' }),
           // ready-made objects (src/dramaObjects.js); between them these samples show every one
           e('drama-obj-frog', { kind: 'person', who: 'rafi', mood: 'scared', pose: 'stand', place: 'village', frame: 'full', objects: [{ name: 'frog', at: 'left' }, { name: 'snake', at: 'right' }, { name: 'bird', at: 'left' }] }),
           e('drama-obj-cricket', { kind: 'person', who: 'rafi', mood: 'happy', pose: 'thumbs', place: 'village', frame: 'full', objects: [{ name: 'cricketBat', at: 'left' }, { name: 'ball', at: 'center' }, { name: 'kite', at: 'right' }] }),

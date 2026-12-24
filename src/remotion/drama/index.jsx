@@ -2,7 +2,7 @@ import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { bodyFont, headFont } from '../shared';
 import { wordStarts } from '../timeline';
-import { FRAME_BOX, PERSON_H, PERSON_W, Person } from './People';
+import { frameBox, heightOf, isLittle, PERSON_H, PERSON_W, Person } from './People';
 import { Items } from './Assets';
 import { Objects } from './Objects';
 import { Place } from './Places';
@@ -43,15 +43,22 @@ const personScale = (W, H) => ((H > W ? 0.62 : 0.8) * H) / PERSON_H;
  * The camera over the world: zoom so `box` (in person units, around the person placed at `px`) fills the frame,
  * centred a little above the middle (the subtitles sit lower down), pushing in by 5% over the shot.
  */
-function camera({ W, H, px, s, box, push }) {
+function camera({ W, H, px, s, box, push, tall = 1, floor = 0 }) {
   const [bx, by, bw, bh] = box;
   const top = H * (H > W ? 0.86 : 0.92) - PERSON_H * s; // the person's box top in the world
   // a wide frame already shows the person big (80% of its height): it only leans in a little
   const fit = Math.max(1, Math.min((W * 0.96) / (bw * s), (H * 0.9) / (bh * s)));
-  const zoom = (H > W ? fit : Math.min(fit, 1.3)) * (1 + 0.05 * push);
+  // (a small child may be leaned in on more: `tall` is the height of the tallest one in the shot)
+  let zoom = (H > W ? fit : Math.min(fit, Math.min(3, 1.3 / tall))) * (1 + 0.05 * push);
   const fx = px + (bx + bw / 2 - PERSON_W / 2) * s;
-  const fy = top + (by + bh / 2) * s;
-  return { zoom, fx, fy, top, tx: W / 2, ty: H * (H > W ? 0.4 : 0.48) };
+  const ty = H * (H > W ? 0.4 : 0.48);
+  let fy = top + (by + bh / 2) * s;
+  if (floor) {
+    // a baby on the floor, or only small children: everyone from head to feet, with the feet at `floor` of the frame, above the captions
+    zoom = Math.max(1, Math.min((W * 0.92) / (bw * s), (H * (H > W ? 0.4 : 0.6)) / (1000 * tall * s), 2.2)) * (1 + 0.05 * push);
+    fy = top + 975 * s - (H * floor - ty) / zoom;
+  }
+  return { zoom, fx, fy, top, tx: W / 2, ty };
 }
 
 const Bubble = ({ text, side, W, H, lf }) => {
@@ -99,7 +106,7 @@ const SleepWorld = ({ p, W, H, lf, night = true, seed = 1 }) => {
       <rect x={W * 0.06} y={yb - 20} width={W * 0.9} height={50} rx={16} fill="#f3ead8" />
       <ellipse cx={tx + 150 * sl} cy={ty - 210 * sl} rx={150 * sl} ry={70 * sl} fill="#ffffff" />
       <g transform={`translate(${tx} ${ty}) scale(${sl}) rotate(-90)`}>
-        <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood="sleep" pose="stand" t={lf} seed={seed} />
+        <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood="sleep" pose="stand" t={lf} seed={seed} grown />
       </g>
       <g transform={`translate(0 ${breathe})`}>
         <rect x={tx + 300 * sl} y={ty - 330 * sl} width={W * 0.96 - tx - 300 * sl} height={330 * sl + 40} rx={30} fill="#b8324a" />
@@ -134,9 +141,13 @@ const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
   const hug = two && (s.a.pose === 'hug' || s.b.pose === 'hug');
   const gap = two ? Math.min(W * 0.52, PERSON_W * sc * (hug ? 0.6 : 1.05)) : 0;
   const xs = two ? [W / 2 - gap / 2, W / 2 + gap / 2] : [W / 2];
-  const box = two ? [-20, 40, 440, 600] : FRAME_BOX[s.frame] || FRAME_BOX.mid;
+  const box = two ? [-20, 40, 440, 600] : frameBox(s.frame, s.a.kind);
   const push = clamp01(lf / Math.max(1, dur));
-  const cam = camera({ W, H, px: W / 2, s: sc, box: two ? [box[0] - gap / sc / 2, box[1], box[2] + gap / sc, box[3]] : box, push });
+  const tall = Math.max(...people.map((p) => heightOf(p.kind)));
+  const low = (two && tall < 0.7) || (people.some((p) => p.kind === 'baby') && (two || s.frame === 'full'));
+  // on a tall frame an adult who speaks stays lower, clear of the speech bubble
+  const floor = !low ? 0 : H > W ? (s.say && tall > 0.7 ? 0.76 : 0.66) : 0.84;
+  const cam = camera({ W, H, px: W / 2, s: sc, tall, floor, box: two ? [box[0] - gap / sc / 2, box[1], box[2] + gap / sc, box[3]] : box, push });
   const objects = { objects: s.objects, W, H, s: sc, cam, two, say: Boolean(s.say), lf, ink: inkFor(W, sc * cam.zoom) };
   const speaker = s.say ? (two ? (s.sayBy === 'b' ? 1 : 0) : 0) : -1;
   if (!two && s.a.mood === 'sleep') {
@@ -158,12 +169,12 @@ const PeopleShot = ({ s, W, H, lf, dur, talking, gesture }) => {
           <Objects {...objects} />
           {people.map((p, i) => (
             <g key={i} transform={`translate(${xs[i] - (PERSON_W * sc) / 2} ${cam.top}) scale(${sc})`}>
-              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={s.hold} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} gesture={i === speaker ? gesture : 0} ink={inkFor(W, sc * cam.zoom)} />
+              <Person kind={p.kind} skin={p.skin} color={p.color} outfit={p.outfit} mood={p.mood} pose={p.pose} hold={i === 0 ? s.hold : ''} t={lf} seed={i + 1} flip={two && i === 1} talking={talking && i === speaker} gesture={i === speaker ? gesture : 0} ink={inkFor(W, sc * cam.zoom)} />
             </g>
           ))}
           <Items items={s.items} front W={W} H={H} feet={cam.top + PERSON_H * sc} floorY={H * 0.74} cam={cam} personH={PERSON_H * sc} avoid={[Math.min(...xs) - PERSON_W * sc * 0.45, Math.max(...xs) + PERSON_W * sc * 0.45]} />
           <Objects {...objects} front />
-          {s.tag ? people.map((p, i) => <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + 40 * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
+          {s.tag ? people.map((p, i) => <HeadTag key={`t${i}`} name={p.name} x={xs[i]} y={cam.top + (isLittle(p.kind) ? PERSON_H - (p.kind === 'baby' ? 1130 : 1030) * heightOf(p.kind) : 40) * sc} zoom={cam.zoom} H={H} lf={lf} />) : null}
         </g>
       </svg>
       {s.say ? <Bubble text={s.say} side={two ? (speaker === 1 ? 'right' : 'left') : 'center'} W={W} H={H} lf={lf} /> : null}
@@ -178,7 +189,7 @@ const SplitShot = ({ s, W, H, lf }) => {
   const ph = portrait ? H / 2 : H;
   const panel = (p, label, k) => {
     const sc = personScale(pw, ph) * 0.95;
-    const cam = camera({ W: pw, H: ph, px: pw / 2, s: sc, box: FRAME_BOX.mid, push: clamp01(lf / 90) });
+    const cam = camera({ W: pw, H: ph, px: pw / 2, s: sc, tall: heightOf(p.kind), box: frameBox('mid', p.kind), push: clamp01(lf / 90) });
     return (
       <div key={k} style={{ position: 'relative', width: pw, height: ph, overflow: 'hidden' }}>
         <svg width={pw} height={ph} viewBox={`0 0 ${pw} ${ph}`}>

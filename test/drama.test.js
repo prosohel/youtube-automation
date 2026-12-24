@@ -168,3 +168,27 @@ test('the server pipeline forces the mode theme like the CLI', () => {
   assert.match(src, /modeTheme = require\('\.\.\/src\/style'\)\.modeTheme\(cfg\.scriptMode\)/);
   assert.match(src, /resolveStyle\(script\.style \|\| \{\}, \{ forceTheme: modeTheme \}\)/);
 });
+
+test('every gallery sample shows the people it names (a cast past the limit would swap them), and every kind and job outfit has one', () => {
+  const samples = require('../src/gallerySamples').filter((s) => s.visual.type === 'drama');
+  const seen = new Set();
+  for (const s of samples) {
+    const ids = D.checkCast(s.cast).map((c) => c.id);
+    for (const shot of s.visual.shots) for (const id of [shot.who, shot.with].filter(Boolean)) {
+      assert.ok(ids.includes(id), `${s.name}: ${id}`);
+      const c = s.cast.find((x) => x.id === id);
+      seen.add(c.kind).add(c.outfit);
+    }
+  }
+  for (const x of [...D.KINDS, 'teacher', 'doctor', 'police', 'shopkeeper']) assert.ok(seen.has(x), x);
+});
+
+test('a held baby is carried in both arms, by the first person of a two shot, the same when checked again', () => {
+  for (const shot of [{ kind: 'person', who: 'ma', pose: 'stand', hold: 'baby' }, { kind: 'two', who: 'ma', with: 'sumaiya', hold: 'baby', withPose: 'wave' }]) {
+    const once = D.checkDramaVisual({ type: 'drama', shots: [shot] }, { cast, narration });
+    assert.equal(once.shots[0].a.pose, 'hold');
+    assert.equal(once.shots[0].hold, 'baby');
+    if (once.shots[0].b) assert.equal(once.shots[0].b.pose, 'wave');
+    assert.deepEqual(D.checkDramaVisual(once, { cast, narration }), once);
+  }
+});

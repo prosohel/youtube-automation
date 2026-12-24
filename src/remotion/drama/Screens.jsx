@@ -57,7 +57,7 @@ const Phone = ({ W, H, children, bg = '#ffffff', time = '১০:৪৪' }) => {
 /** A round face for a chat header or a call screen: the person's own close-up. */
 export const Face = ({ who, size, t = 0 }) => (
   <svg width={size} height={size} viewBox="70 70 260 260" style={{ borderRadius: '50%', background: '#cfe8f3', flexShrink: 0 }}>
-    {who ? <Person kind={who.kind} skin={who.skin} color={who.color} outfit={who.outfit} mood="neutral" t={t} seed={7} /> : null}
+    {who ? <Person kind={who.kind} skin={who.skin} color={who.color} outfit={who.outfit} mood="neutral" t={t} seed={7} grown /> : null}
   </svg>
 );
 
@@ -396,7 +396,7 @@ export const CallScreen = ({ s, W, H, lf }) => {
         <svg x={(W - lw) / 2} y={top} width={lw} height={lh} viewBox={`0 0 ${lw} ${lh}`}>
           <Place name="bedroom" W={lw} H={lh} night={s.night} t={lf} />
           <g transform={`translate(${lw / 2 - 200 * (lh / 520)} ${lh * 0.06}) scale(${lh / 520})`}>
-            <Person kind={a.kind} skin={a.skin} color={a.color} outfit={a.outfit} mood={a.mood} pose={a.pose} t={lf} seed={3} talking={lf % 60 < 40} gesture={1} />
+            <Person kind={a.kind} skin={a.skin} color={a.color} outfit={a.outfit} mood={a.mood} pose={a.pose} t={lf} seed={3} talking={lf % 60 < 40} gesture={1} grown />
           </g>
           <rect x={lw * 0.74} y={lh * 0.06} width={lw * 0.22} height={lh * 0.3} rx={10} fill="#3a3550" stroke="#ffffff" strokeWidth={3} />
           <rect x={lw * 0.36} y={lh * 0.82} width={lw * 0.28} height={lh * 0.13} rx={lh * 0.065} fill="rgba(0,0,0,0.55)" />

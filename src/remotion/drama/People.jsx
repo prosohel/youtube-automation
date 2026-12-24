@@ -11,6 +11,8 @@ import { random } from 'remotion';
  * Every pixel is a pure function of the props and `t` (the frame, held on twos by the caller).
  */
 
+import { Baby, BABY_HEAD } from './Baby';
+
 export const PERSON_W = 400;
 export const PERSON_H = 1000;
 
@@ -41,10 +43,14 @@ const SW = 5; // the outline's width in person units; a shot passes `ink` so it 
 const InkContext = React.createContext(SW);
 const useLn = () => ({ stroke: OUT, strokeWidth: React.useContext(InkContext), strokeLinejoin: 'round' });
 
-const FEMALE = ['girl', 'woman', 'mother', 'grandma', 'hijabi'];
+const FEMALE = ['girl', 'woman', 'mother', 'grandma', 'hijabi', 'littlegirl'];
 // What people can wear (src/dramaVisuals.js OUTFITS keeps the same list).
-export const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa'];
-const YOUNG = ['girl', 'boy'];
+export const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa', 'frock', 'teacher', 'doctor', 'police', 'shopkeeper'];
+const LITTLE = ['littleboy', 'littlegirl', 'baby'];
+const LITTLE_HEAD = 1.3; // a small child's head is big for the body
+/** How tall a kind of person stands against a grown one. */
+export const heightOf = (kind) => ({ girl: 0.94, boy: 0.94, littleboy: 0.64, littlegirl: 0.62, baby: 0.335 }[kind] || 1);
+export const isLittle = (kind) => LITTLE.includes(kind);
 
 /* ---------- arms ---------- */
 
@@ -246,6 +252,24 @@ const Held = ({ what, accent }) => {
       </g>
     );
   }
+  if (what === 'baby') {
+    // a baby asleep, wrapped in a soft blanket, the head on the holder's arm (viewer's left)
+    const ln = { stroke: OUT, strokeWidth: 5, strokeLinejoin: 'round' };
+    return (
+      <g transform="translate(0 -34) rotate(-10)">
+        <path d="M -104 -8 Q -96 -62 -30 -56 Q 70 -52 118 0 Q 128 30 96 42 Q 0 66 -70 46 Q -108 30 -104 -8 Z" fill="#f6d5dd" {...ln} />
+        <circle cx={-62} cy={-10} r={46} fill="#fff3f5" {...ln} />
+        <circle cx={-60} cy={-6} r={35} fill="#eab990" {...ln} />
+        <path d="M -76 -36 Q -60 -48 -46 -34 Q -58 -32 -62 -24 Q -66 -34 -76 -36 Z" fill={HAIR} />
+        <path d="M -80 -6 Q -74 0 -68 -6 M -54 -6 Q -48 0 -42 -6" fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" />
+        <ellipse cx={-61} cy={13} rx={11} ry={8} fill="#ffffff" stroke={OUT} strokeWidth={3} />
+        <circle cx={-61} cy={15} r={4.5} fill="#8fb8e8" />
+        <ellipse cx={-80} cy={6} rx={7} ry={4.5} fill={BLUSH} />
+        <ellipse cx={-42} cy={6} rx={7} ry={4.5} fill={BLUSH} />
+        <path d="M -20 -54 Q 24 -10 -14 54 M 30 -44 Q 62 0 34 52" fill="none" stroke="#dba6b4" strokeWidth={5} strokeLinecap="round" />
+      </g>
+    );
+  }
   if (what === 'tiffin') {
     return (
       <g>
@@ -401,6 +425,19 @@ const HairBack = ({ kind, cloth, t, veil }) => {
     return <path d="M 128 170 Q 120 90 200 84 Q 280 90 272 170 L 276 300 L 124 300 Z" fill={HAIR} {...ln} />;
   }
   if (kind === 'woman') return <path d="M 130 170 Q 122 88 200 82 Q 278 88 270 170 L 280 330 Q 200 350 120 330 Z" fill={HAIR} {...ln} />;
+  if (kind === 'littlegirl') {
+    // two bunches, tied with ribbons in the dress's colour
+    return (
+      <g>
+        {[-1, 1].map((k) => (
+          <g key={k} transform={`translate(${200 + k * 78} 128) rotate(${k * (sway - 24)})`}>
+            <path d="M -12 0 Q -34 40 -14 84 Q 0 98 14 84 Q 34 40 12 0 Z" fill={HAIR} {...ln} />
+            <rect x={-15} y={-6} width={30} height={16} rx={7} fill={cloth[2]} {...ln} />
+          </g>
+        ))}
+      </g>
+    );
+  }
   if (kind === 'mother' || kind === 'grandma') {
     // the anchal behind the head, falling to the shoulders
     return <path d={`M 118 190 Q 110 70 200 64 Q 290 70 282 190 L ${292 + sway} 306 Q ${290 + sway} 330 ${266 + sway} 332 L ${134 - sway} 332 Q ${110 - sway} 330 ${108 - sway} 306 Z`} fill={cloth[0]} {...ln} />;
@@ -453,6 +490,9 @@ const HairFront = ({ kind, cloth, t, veil }) => {
           <path d="M 128 200 Q 150 286 200 292 Q 250 286 272 200 L 290 300 Q 200 340 110 300 Z" fill={veil || cloth[2]} {...ln} />
         </g>
       );
+    case 'littlegirl':
+      return <path d="M 132 172 Q 126 88 200 84 Q 274 88 268 172 Q 262 140 246 134 L 154 134 Q 138 140 132 172 Z" fill={HAIR} {...ln} />;
+    case 'littleboy':
     case 'boy':
       return <path d="M 132 168 Q 124 88 200 84 Q 276 88 268 166 Q 262 120 236 110 Q 214 128 170 118 Q 146 128 132 168 Z" fill={HAIR} {...ln} />;
     case 'man':
@@ -489,7 +529,7 @@ const FacialHair = ({ kind }) => {
 /* ---------- bodies ---------- */
 
 /** The outfit a kind of person wears when the cast gives none. */
-export const DEFAULT_OUTFIT = { girl: 'salwar', woman: 'salwar', hijabi: 'salwar', mother: 'saree', grandma: 'saree', father: 'panjabi', grandpa: 'panjabi', boy: 'shirt', man: 'shirt' };
+export const DEFAULT_OUTFIT = { girl: 'salwar', woman: 'salwar', hijabi: 'salwar', mother: 'saree', grandma: 'saree', father: 'panjabi', grandpa: 'panjabi', boy: 'shirt', man: 'shirt', littleboy: 'tshirt', littlegirl: 'frock', baby: 'tshirt' };
 
 const NAVY = '#26407a';
 const SHIRT_WHITE = '#f5f6f8';
@@ -497,6 +537,10 @@ const BLAZER = '#2f3b52';
 const PANTS = '#3b3f4a';
 const JEANS = '#3d5a80';
 const GENJI = '#f3f1ea';
+const COAT = '#fbfcfd';
+const POLICE = '#5b7da3';
+const POLICE_D = '#26334d';
+const APRON = '#efe3c8';
 
 /** Colours of the parts a seated person shows: [lap, shins]. */
 function seatColors(outfit, cloth, female) {
@@ -513,6 +557,14 @@ function seatColors(outfit, cloth, female) {
       return [PANTS, PANTS];
     case 'tshirt':
       return [JEANS, JEANS];
+    case 'teacher':
+      return [PANTS, PANTS];
+    case 'doctor':
+      return [COAT, PANTS];
+    case 'police':
+      return [POLICE_D, POLICE_D];
+    case 'shopkeeper':
+      return [APRON, PANTS];
     default:
       return [c, c]; // saree, lungi, burqa reach the feet
   }
@@ -523,6 +575,9 @@ function sleeveColor(outfit, cloth, female) {
   if (outfit === 'suit') return BLAZER;
   if (outfit === 'school') return female ? NAVY : SHIRT_WHITE;
   if (outfit === 'lungi') return GENJI;
+  if (outfit === 'teacher') return SHIRT_WHITE;
+  if (outfit === 'doctor') return COAT;
+  if (outfit === 'police') return POLICE;
   return cloth[0];
 }
 
@@ -544,6 +599,17 @@ const Trousers = ({ color, top = 560 }) => {
     <path d={`M 142 ${top} L 258 ${top} L 256 944 L 212 944 L 200 ${top + 80} L 188 944 L 144 944 Z`} fill={color} {...ln} />
     <path d={`M 172 ${top + 60} L 168 940 M 228 ${top + 60} L 232 940`} stroke="rgba(0,0,0,0.12)" strokeWidth={3} />
   </g>
+  );
+};
+
+/** A small child's shorts over bare legs. */
+const Shorts = ({ color, tone }) => {
+  const ln = useLn();
+  return (
+    <g>
+      <path d="M 152 700 L 190 700 L 188 944 L 156 944 Z M 210 700 L 248 700 L 244 944 L 212 944 Z" fill={tone} {...ln} />
+      {color ? <path d="M 140 560 L 260 560 L 264 740 L 206 740 L 200 650 L 194 740 L 136 740 Z" fill={color} {...ln} /> : null}
+    </g>
   );
 };
 
@@ -617,7 +683,7 @@ const Body = ({ outfit, kind, cloth, tone }) => {
     case 'tshirt':
       return (
         <g>
-          <Trousers color={JEANS} />
+          {isLittle(kind) ? <Shorts color={JEANS} tone={tone} /> : <Trousers color={JEANS} />}
           <Feet color="#f4f4f4" rx={28} />
           <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={c} {...ln} />
           <path d="M 118 580 L 122 430 Q 136 420 150 430 L 150 580 Z" fill={shade} opacity={0.45} />
@@ -652,6 +718,78 @@ const Body = ({ outfit, kind, cloth, tone }) => {
           <path d="M 166 296 Q 200 340 234 296" fill="none" stroke="#d9d5c8" strokeWidth={6} />
         </g>
       );
+    case 'frock': // a little girl's dress: a round collar, a sash, a wide skirt to the knees
+      return (
+        <g>
+          <Shorts tone={tone} />
+          <Feet color={trim} rx={26} />
+          <path d="M 130 320 Q 132 304 158 298 Q 200 282 242 298 Q 268 304 270 320 L 266 500 Q 300 640 316 760 Q 200 800 84 760 Q 100 640 134 500 Z" fill={c} {...ln} />
+          <path d="M 134 486 L 266 486 L 270 520 L 130 520 Z" fill={trim} {...ln} />
+          <path d="M 160 530 Q 146 640 138 764 M 200 530 L 200 782 M 240 530 Q 254 640 262 764" fill="none" stroke={shade} strokeWidth={5} />
+          <path d="M 160 298 Q 200 350 240 298 Q 236 338 202 340 Q 164 338 160 298 Z" fill="#ffffff" {...ln} />
+        </g>
+      );
+    case 'teacher': // a shirt, tie and sweater vest, a pen in the pocket (a woman teacher wears a saree: see Person)
+      return (
+        <g>
+          <Trousers color={PANTS} />
+          <Feet color="#2a2522" rx={28} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={SHIRT_WHITE} {...ln} />
+          <path d="M 192 304 L 208 304 L 214 420 L 200 440 L 186 420 Z" fill={trim} />
+          <path d="M 148 302 L 172 296 L 200 420 L 228 296 L 252 302 L 262 330 L 276 590 L 124 590 L 138 330 Z" fill={c} {...ln} />
+          <path d="M 172 296 L 200 420 L 228 296" fill="none" stroke={shade} strokeWidth={9} />
+          <path d="M 125 566 L 275 566" stroke={shade} strokeWidth={6} />
+          <rect x={220} y={430} width={36} height={40} rx={4} fill={shade} />
+          <path d="M 232 418 L 232 446 M 242 422 L 242 446" stroke="#f1c63d" strokeWidth={5} strokeLinecap="round" />
+        </g>
+      );
+    case 'doctor': // a white coat open over the shirt, a stethoscope round the neck
+      return (
+        <g>
+          <Trousers color={PANTS} />
+          <Feet color="#2a2522" rx={28} />
+          <path d="M 140 306 Q 200 282 260 306 L 262 590 L 138 590 Z" fill={c} {...ln} />
+          <path d="M 200 310 L 200 586" stroke={shade} strokeWidth={4} />
+          <path d="M 126 320 Q 128 304 154 298 L 174 294 L 190 440 L 178 740 L 110 740 L 118 520 Z" fill={COAT} {...ln} />
+          <path d="M 274 320 Q 272 304 246 298 L 226 294 L 210 440 L 222 740 L 290 740 L 282 520 Z" fill={COAT} {...ln} />
+          <path d="M 174 294 L 160 372 L 190 440 M 226 294 L 240 372 L 210 440" fill="none" stroke="#c3ccd6" strokeWidth={5} />
+          <rect x={226} y={560} width={44} height={56} rx={5} fill="#eef2f6" stroke="#c3ccd6" strokeWidth={4} />
+          <rect x={130} y={560} width={44} height={56} rx={5} fill="#eef2f6" stroke="#c3ccd6" strokeWidth={4} />
+          <path d="M 170 292 Q 164 400 200 420 Q 236 400 230 292 M 200 420 L 200 476" fill="none" stroke="#2f3b52" strokeWidth={8} strokeLinecap="round" />
+          <circle cx={200} cy={488} r={15} fill="#c7ccd4" {...ln} />
+        </g>
+      );
+    case 'police':
+      return (
+        <g>
+          <Trousers color={POLICE_D} />
+          <Feet color="#17161b" rx={28} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={POLICE} {...ln} />
+          <path d="M 174 292 L 200 334 L 226 292 L 214 286 L 200 304 L 186 286 Z" fill="#48678b" />
+          <path d="M 200 334 L 200 548" stroke="#48678b" strokeWidth={4} />
+          {[0, 1, 2, 3].map((i) => <circle key={i} cx={200} cy={364 + i * 50} r={4.5} fill="#e9b64a" />)}
+          <rect x={146} y={396} width={42} height={44} rx={4} fill="#6d8fb5" stroke="#48678b" strokeWidth={4} />
+          <rect x={214} y={396} width={42} height={44} rx={4} fill="#6d8fb5" stroke="#48678b" strokeWidth={4} />
+          <path d="M 235 352 L 241 366 L 256 367 L 244 377 L 248 391 L 235 383 L 222 391 L 226 377 L 214 367 L 229 366 Z" fill="#f1c63d" />
+          <rect x={146} y={374} width={42} height={13} fill={POLICE_D} />
+          <rect x={117} y={546} width={166} height={32} fill="#17161b" />
+          <rect x={184} y={544} width={32} height={36} rx={4} fill="#e9b64a" {...ln} />
+        </g>
+      );
+    case 'shopkeeper': // an apron over the shirt, a checked gamcha on the shoulder
+      return (
+        <g>
+          <Trousers color={PANTS} />
+          <Feet color="#7a5233" rx={28} />
+          <path d="M 126 320 Q 128 304 154 298 Q 200 282 246 298 Q 272 304 274 320 L 282 580 L 118 580 Z" fill={c} {...ln} />
+          <path d="M 164 296 L 170 372 M 236 296 L 230 372" stroke={APRON} strokeWidth={12} />
+          <path d="M 162 364 L 238 364 L 246 450 L 284 480 L 288 730 Q 200 748 112 730 L 116 480 L 154 450 Z" fill={APRON} {...ln} />
+          <path d="M 158 560 L 242 560 L 238 640 Q 200 652 162 640 Z" fill="#e0cfa8" {...ln} />
+          <path d="M 116 486 L 284 486" stroke="#c9b48a" strokeWidth={6} />
+          <path d="M 218 292 L 254 300 L 268 480 L 222 480 Z" fill="#d9483c" {...ln} />
+          <path d="M 222 330 L 257 330 M 222 370 L 260 370 M 222 410 L 262 410 M 222 450 L 265 450 M 236 298 L 244 478" stroke="#fbf6ea" strokeWidth={5} />
+        </g>
+      );
     case 'burqa':
       return (
         <g>
@@ -680,6 +818,8 @@ const Body = ({ outfit, kind, cloth, tone }) => {
   }
 };
 
+const BABY = 0.62; // the baby's drawing against a person's
+
 /**
  * The saree's pallu: a wide band from the left shoulder across the chest to the right hip, bordered on both edges.
  * It is its own layer so a shot can lay it over the arm on the viewer's left (it drapes over that shoulder) and
@@ -698,6 +838,31 @@ const Pallu = ({ cloth }) => {
   );
 };
 
+/** What a job puts on the head: a police cap (not over a covered head), a teacher's glasses. */
+const JobHead = ({ outfit, covered }) => {
+  const ln = useLn();
+  if (outfit === 'police' && !covered) {
+    return (
+      <g>
+        <path d="M 132 112 Q 108 62 200 50 Q 292 62 268 112 Z" fill={POLICE_D} {...ln} />
+        <path d="M 134 108 L 266 108 L 268 132 L 132 132 Z" fill="#17161b" {...ln} />
+        <path d="M 140 130 Q 200 118 260 130 Q 246 152 200 152 Q 154 152 140 130 Z" fill="#17161b" {...ln} />
+        <path d="M 200 70 L 214 78 L 211 98 L 200 105 L 189 98 L 186 78 Z" fill="#f1c63d" {...ln} strokeWidth={3} />
+      </g>
+    );
+  }
+  if (outfit === 'teacher') {
+    return (
+      <g fill="rgba(255,255,255,0.18)" stroke="#2a1d18" strokeWidth={5}>
+        <rect x={147} y={160} width={44} height={36} rx={12} />
+        <rect x={209} y={160} width={44} height={36} rx={12} />
+        <path d="M 191 174 Q 200 168 209 174 M 147 172 L 136 168 M 253 172 L 264 168" fill="none" />
+      </g>
+    );
+  }
+  return null;
+};
+
 /* ---------- one person ---------- */
 
 const SIT_DROP = 170; // a seated person's upper body is this much lower than a standing one's
@@ -708,23 +873,35 @@ const SIT_DROP = 170; // a seated person's upper body is this much lower than a 
  * paper | tiffin (hold and phone poses). `gesture`: 0..1, how much the arms move with the talking (fade it out as the
  * voice ends, so a raised hand settles instead of snapping down). Poses sit and walk move the body as well as the arms.
  */
-export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW }) => {
+// `grown`: a small child drawn at a grown person's height (a portrait, a call, a bed), so the crop still fits.
+export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW, grown = false }) => {
   const ln = { stroke: OUT, strokeWidth: ink, strokeLinejoin: 'round' };
   const [tone, toneShade] = SKIN[skin] || SKIN[2];
   const cloth = CLOTH[color] || CLOTH.blue;
-  const wear = OUTFITS.includes(outfit) ? outfit : DEFAULT_OUTFIT[kind] || 'shirt';
+  if (kind === 'baby') {
+    // its own drawing, on a cushion on the floor whatever the pose; in a portrait, a call or a bed the head is where a grown one's is
+    const place = grown ? `translate(200 ${180 - BABY_HEAD * 0.8}) scale(0.8)` : `translate(200 962) scale(${BABY})`;
+    return (
+      <g transform={`${flip ? `translate(${PERSON_W} 0) scale(-1 1)` : ''} ${place}`}>
+        <Baby tone={tone} shade={toneShade} cloth={cloth} mood={mood} pose={pose} talking={talking} t={t} seed={seed} ink={ink * 1.2} cushion={!(grown && mood === 'sleep')} />
+      </g>
+    );
+  }
+  const chosen = OUTFITS.includes(outfit) ? outfit : DEFAULT_OUTFIT[kind] || 'shirt';
   const female = FEMALE.includes(kind);
-  const young = YOUNG.includes(kind);
+  const wear = chosen === 'teacher' && female ? (kind === 'hijabi' ? 'salwar' : 'saree') : chosen;
+  const little = isLittle(kind);
   const period = 70 + Math.floor(random(`blink-${seed}`) * 30);
   const blink = mood !== 'sleep' && mood !== 'love' && (t + Math.floor(random(`bo-${seed}`) * period)) % period < 3;
   const breathe = Math.sin(t / 10 + seed) * 2;
   const sad = mood === 'sad' || mood === 'cry' || mood === 'tired';
   const lean = sad ? -2 : mood === 'shocked' || mood === 'scared' ? 1.5 : mood === 'proud' ? 1 : 0;
   const arms = armsAt(pose, t, gesture, seed);
-  const sleeve = wear === 'tshirt' || wear === 'lungi' || (wear === 'shirt' && (kind === 'boy' || kind === 'man')) ? 'short' : 'long';
+  const sleeve = wear === 'tshirt' || wear === 'lungi' || wear === 'frock' || wear === 'shopkeeper' || (wear === 'shirt' && (kind === 'boy' || kind === 'man' || little)) ? 'short' : 'long';
   const sleeveCloth = sleeveColor(wear, cloth, female);
   const holdWhat = pose === 'phone' ? 'phone' : pose === 'hold' ? hold || 'book' : '';
-  const shrink = young ? 0.94 : 1;
+  const shrink = grown && little ? 1 : heightOf(kind);
+  const headSize = little ? `translate(200 285) scale(${LITTLE_HEAD}) translate(-200 -285)` : undefined;
   // a burqa brings its own head covering, in the burqa's colour
   const head = wear === 'burqa' ? 'hijabi' : kind;
   const veil = wear === 'burqa' ? cloth[0] : null;
@@ -735,12 +912,12 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
 
   const upper = (
     <g>
-      <HairBack kind={head} cloth={cloth} t={t} veil={veil} />
+      <g transform={headSize}><HairBack kind={head} cloth={cloth} t={t} veil={veil} /></g>
       <Body outfit={wear} kind={kind} cloth={cloth} tone={tone} />
       {/* neck and head */}
       <path d="M 178 236 L 222 236 L 226 300 Q 200 316 174 300 Z" fill={toneShade} />
       <path d="M 178 236 L 175 292 M 222 236 L 225 292" fill="none" stroke={OUT} strokeWidth={ink} strokeLinecap="round" />
-      <g transform={`rotate(${headTilt} 200 260)`}>
+      <g transform={`${headSize || ''} rotate(${headTilt} 200 260)`}>
         {wrapsHead ? null : <ellipse cx={134} cy={186} rx={12} ry={18} fill={toneShade} {...ln} />}
         {wrapsHead ? null : <ellipse cx={266} cy={186} rx={12} ry={18} fill={toneShade} {...ln} />}
         <path d="M 136 150 Q 136 92 200 90 Q 264 92 264 150 L 262 200 Q 252 262 200 270 Q 148 262 138 200 Z" fill={tone} {...ln} />
@@ -762,6 +939,7 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
         <MoodMarks mood={mood} toneShade={toneShade} t={t} />
         {kind === 'grandpa' || kind === 'grandma' ? <path d="M 152 170 Q 170 162 186 172 M 214 172 Q 230 162 248 170 M 186 176 L 214 176" fill="none" stroke="#6b5a4c" strokeWidth={3} /> : null}
         <HairFront kind={head} cloth={cloth} t={t} veil={veil} />
+        <JobHead outfit={chosen} covered={wrapsHead} />
       </g>
     </g>
   );
@@ -821,6 +999,16 @@ export const Person = ({ kind = 'woman', skin = '2', color = 'blue', outfit = ''
 };
 
 /** Where to crop the 400 x 1000 person box for each frame: [x, y, width, height] around the person. */
+export const frameBox = (frame, kind) => {
+  const box = FRAME_BOX[frame] || FRAME_BOX.mid;
+  if (frame === 'full' || !isLittle(kind)) return box;
+  // a small child: the same crop around the smaller body (which shrinks towards its feet), a little higher for the big head
+  const [x, y, w, h] = box;
+  if (kind === 'baby') return frame === 'close' ? [100, 636, 200, 220] : [50, 620, 300, 355];
+  const k = heightOf(kind);
+  return [200 + (x - 200) * k, 1000 + (y - 45 - 1000) * k, w * k, h * k];
+};
+
 export const FRAME_BOX = {
   close: [40, 30, 320, 400],
   mid: [-70, -60, 540, 660],

@@ -10,14 +10,14 @@
 const DRAMA_TYPES = ['drama'];
 
 // The Bangladeshi cast (src/remotion/drama/People.jsx draws each kind).
-const KINDS = ['girl', 'boy', 'woman', 'man', 'mother', 'father', 'grandma', 'grandpa', 'hijabi'];
+const KINDS = ['girl', 'boy', 'woman', 'man', 'mother', 'father', 'grandma', 'grandpa', 'hijabi', 'littleboy', 'littlegirl', 'baby'];
 const SKINS = ['1', '2', '3'];
 const COLORS = ['pink', 'red', 'maroon', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'white', 'black', 'grey'];
 // What a person wears; none given = their kind's usual clothes (src/remotion/drama/People.jsx DEFAULT_OUTFIT).
-const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa'];
+const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa', 'frock', 'teacher', 'doctor', 'police', 'shopkeeper'];
 const MOODS = ['neutral', 'happy', 'laugh', 'sad', 'cry', 'shocked', 'scared', 'worried', 'angry', 'think', 'shy', 'proud', 'love', 'tired', 'sleep'];
 const POSES = ['stand', 'walk', 'sit', 'wave', 'point', 'chest', 'face', 'cover', 'head', 'phone', 'hold', 'arms', 'hips', 'shrug', 'pray', 'clap', 'thumbs', 'hug'];
-const HOLDS = ['phone', 'book', 'paper', 'tiffin'];
+const HOLDS = ['phone', 'book', 'paper', 'tiffin', 'baby'];
 const PLACES = ['home', 'bedroom', 'study', 'kitchen', 'classroom', 'coaching', 'street', 'village', 'office', 'shop', 'plain'];
 const FRAMES = ['close', 'mid', 'full'];
 const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text'];
@@ -100,6 +100,7 @@ const SHOT = {
     const out = { kind: 'person', a: personOf(cast, s), place: oneOf(s.place, PLACES, 'home'), frame: oneOf(s.frame, FRAMES, 'mid') };
     const hold = oneOf(s.hold, HOLDS, '');
     if (hold) out.hold = hold;
+    if (hold === 'baby') out.a.pose = 'hold'; // carried in both arms
     const say = clip(s.say, LIMIT.say);
     if (say) out.say = say;
     if (bool(s.night)) out.night = true;
@@ -117,6 +118,9 @@ const SHOT = {
     const b = personOf(cast, s, 'with');
     if (!s.with && !s.b) return SHOT.person(s, cast);
     const out = { kind: 'two', a, b, place: oneOf(s.place, PLACES, 'home') };
+    const hold = oneOf(s.hold, HOLDS, ''); // in the hands of the first person
+    if (hold) out.hold = hold;
+    if (hold === 'baby') a.pose = 'hold';
     const say = clip(s.say, LIMIT.say);
     if (say) {
       out.say = say;
@@ -274,10 +278,10 @@ function dramaPrompt(language) {
   const L = LIMIT;
   return [
     '- CAST: give a top-level "cast": 2-5 people, cast once and used by id everywhere: [{"id":"sumaiya","kind":"girl","name":"সুমাইয়া","skin":"2","color":"pink"}, {"id":"ma","kind":"mother","name":"মা","skin":"2","color":"green"}].',
-    `  id: short lowercase latin; kind: ${KINDS.join('|')} (girl/boy: teenage students; woman/man: young adults; mother: the anchal over her head and a bindi; father: moustache; grandma: grey hair; grandpa: tupi cap and white beard; hijabi: a woman in a hijab); name: how the story calls them in ${language} (max ${L.name} characters); skin: ${SKINS.join('|')} (1 light, 3 dark); color: their outfit colour, one of ${COLORS.join('|')}, different for each person; outfit (optional, each kind has its usual clothes: girl/woman/hijabi salwar, mother/grandma saree, father/grandpa panjabi, boy/man shirt): ${OUTFITS.join('|')} (salwar: salwar kameez with orna; tshirt: t-shirt and jeans; school: school uniform; suit: blazer and tie, an office or a boss; lungi: checked lungi and genji, a village man, a worker at home; burqa: a long robe with a hijab, black or grey suits it). Pick it to fit the role and the place.`,
+    `  id: short lowercase latin; kind: ${KINDS.join('|')} (girl/boy: teenage students; woman/man: young adults; mother: the anchal over her head and a bindi; father: moustache; grandma: grey hair; grandpa: tupi cap and white beard; hijabi: a woman in a hijab; littleboy/littlegirl: a small child of 4-9, a younger brother or sister, half as tall as the others; baby: under 2, sits on the floor, laughs, cries, sleeps, never says words); name: how the story calls them in ${language} (max ${L.name} characters); skin: ${SKINS.join('|')} (1 light, 3 dark); color: their outfit colour, one of ${COLORS.join('|')}, different for each person; outfit (optional, each kind has its usual clothes: girl/woman/hijabi salwar, mother/grandma saree, father/grandpa panjabi, boy/man shirt, littleboy tshirt, littlegirl frock): ${OUTFITS.join('|')} (salwar: salwar kameez with orna; tshirt: t-shirt and jeans; school: school uniform; suit: blazer and tie, an office or a boss; lungi: checked lungi and genji, a village man, a worker at home; burqa: a long robe with a hijab, black or grey suits it; frock: a little girl's dress; and for a person's JOB, on any grown man or woman: teacher: glasses and a sweater vest, a woman teacher a saree; doctor: white coat and stethoscope; police: uniform and cap; shopkeeper: apron and a gamcha on the shoulder). A teacher, doctor, police officer or shopkeeper in the story always wears that outfit. Pick it to fit the role and the place.`,
     '- For each scene the "visual" is {"type":"drama","shots":[...]}: 1-4 shots that cut on the voice, like an animated drama Short. The first shot starts with the scene; every later shot has "cue": ONE word copied exactly from this scene\'s narration, the shot cuts in when the voice says it (a word that appears twice cuts on its first use after the previous cut, so pick a word that is unique in the sentence). Use 2-3 shots in most scenes so the picture changes every 2-3 seconds.',
     '  Shot kinds (who / with are cast ids):',
-    `  - {"kind":"person","who":"sumaiya","mood":"cry","pose":"face","place":"bedroom","frame":"close"}: one person. mood: ${MOODS.join('|')} (laugh: laughing out loud; scared: frightened, a sweat drop; worried: anxious; shy: eyes down, blushing; proud: chin up, a smirk; love: heart eyes; tired: heavy eyelids; sleep: asleep in bed); pose: ${POSES.join('|')} (walk: walking; sit: sitting on a chair; chest: hand on the heart; face: one hand wiping tears; cover: both hands over the face; head: both hands on the head, despair; phone: phone at the ear; hold: holding "hold": ${HOLDS.join('|')}; arms: arms crossed; hips: hands on the hips, scolding; shrug: palms up, "what can I do"; pray: hands raised in munajat; clap: clapping; thumbs: thumbs up; hug: arms out to hug, use it in a "two" shot); place: ${PLACES.join('|')}; frame: close (face, for emotion) | mid (waist up) | full. Optional "say": the words this person says, in a speech bubble (max ${L.say} characters, use it for the key lines of dialogue); "night": true for a dark night room; "tag": true shows their name over them (first appearance).`,
+    `  - {"kind":"person","who":"sumaiya","mood":"cry","pose":"face","place":"bedroom","frame":"close"}: one person. mood: ${MOODS.join('|')} (laugh: laughing out loud; scared: frightened, a sweat drop; worried: anxious; shy: eyes down, blushing; proud: chin up, a smirk; love: heart eyes; tired: heavy eyelids; sleep: asleep in bed); pose: ${POSES.join('|')} (walk: walking; sit: sitting on a chair; chest: hand on the heart; face: one hand wiping tears; cover: both hands over the face; head: both hands on the head, despair; phone: phone at the ear; hold: holding "hold": ${HOLDS.join('|')} (baby: a wrapped baby in the arms, for a mother, father or grandparent; in a "two" shot it is "who" that holds); arms: arms crossed; hips: hands on the hips, scolding; shrug: palms up, "what can I do"; pray: hands raised in munajat; clap: clapping; thumbs: thumbs up; hug: arms out to hug, use it in a "two" shot); place: ${PLACES.join('|')}; frame: close (face, for emotion) | mid (waist up) | full. Optional "say": the words this person says, in a speech bubble (max ${L.say} characters, use it for the key lines of dialogue); "night": true for a dark night room; "tag": true shows their name over them (first appearance).`,
     `  - {"kind":"two","who":"ma","with":"sumaiya","mood":"sad","withMood":"cry","pose":"chest","withPose":"face","place":"home","say":"কাঁদিস না মা","sayBy":"who"}: two people facing each other; "sayBy": who|with says the bubble line.`,
     objectsPrompt(),
     `  - {"kind":"chat","who":"lamiya","name":"লামিয়া","messages":[{"me":false,"text":"দোস্ত কাল রেজাল্ট"},{"me":true,"text":"ভয় লাগতেছে"}],"typing":"আমি টিকিনি"}: a WhatsApp-style phone chat with that person; 1-5 messages (max ${L.msg} characters each) appear one by one; "typing" (optional) is being typed in the box.`,
