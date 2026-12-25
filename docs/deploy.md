@@ -85,7 +85,7 @@ To look at the bucket: Cloudflare dashboard → R2 → bucket, or any S3 client 
 - **Logs:** `docker compose logs -f worker` (renders, critique scores, posting)
 - **Backups:** Redis data (settings, history, queue) is in the `redis-data` volume: `docker run --rm -v automation-studio_redis-data:/data -v $PWD:/b alpine tar czf /b/redis-$(date +%F).tgz /data`. Videos are in R2 already.
 - **Disk:** `output/work/` holds render scratch per video; it is safe to delete folders older than a week.
-- **Limits that matter at 6 videos a day:** YouTube's free quota (10,000 units/day ≈ 6 uploads per Google Cloud project; use one project per brand or request more), ElevenLabs credits (~700 per Bangla Short → ~130k a month), the Claude plan's usage window (3 calls per video).
+- **Limits that matter at 6 videos a day:** YouTube's default limit (100 uploads a day for the whole app; its policy allows one Google Cloud project per app, so request more instead of adding projects), ElevenLabs credits (~700 per Bangla Short → ~130k a month), the Claude plan's usage window (3 calls per video).
 
 
 ## Phone for tutorials (optional, untested on a real server)
