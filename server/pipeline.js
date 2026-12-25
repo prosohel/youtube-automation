@@ -153,6 +153,8 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
         ? await deps.writeTutorialScript(v.topicInfo, screenFiles(v, outDir), { log: say })
         : await deps.writeScript(v.topicInfo);
     let script = validateVisuals(raw, { ...cfg, examGraphics: questionVideo });
+    // Drama: Claude checks every shot against the words spoken over it first, so the scenery is drawn for the corrected shots (src/dramaMatch.js).
+    if (require('../src/dramaVisuals').isDramaMode(cfg.scriptMode) && cfg.dramaMatch && !questionVideo && !tutorial) script = await require('../src/dramaMatch').matchScenes(script);
     // Drama: a second call draws scenery and props for this story; it never fails the video (src/dramaAssets.js).
     if (require('../src/dramaVisuals').isDramaMode(cfg.scriptMode) && cfg.dramaAssets && !questionVideo && !tutorial) script = await require('../src/dramaAssets').withAssets(script);
     // Director pass: idea and essay videos only (story and drama have their own motion, exam and tutorial cards their own pacing).
@@ -283,6 +285,7 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
       description: credits.length ? `${v.description}\n\n${credits.join('\n')}` : v.description,
     });
     if (res.review) await say(`Critique: min ${res.review.min}/10, avg ${res.review.avg}${res.review.rerendered ? ` - re-rendered with ${res.review.applied.join(', ')}` : ''}: ${res.review.verdict}`);
+    for (const m of (res.review && res.review.mismatches) || []) await say(`Picture and words differ: ${m}`);
     if (res.plain) await say('Note: plain render (captions only, no graphics) because the animated render failed; see the lines above. Redo > Video tries again.');
     await say(`Video ready: ${path.basename(res.videoFile)}`);
   }

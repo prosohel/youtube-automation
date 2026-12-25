@@ -19,6 +19,7 @@ const SCHEMA = {
       required: CRITERIA,
     },
     problems: { type: 'array', items: { type: 'string' } },
+    mismatches: { type: 'array', items: { type: 'string' } }, // drama: tiles whose picture is not what the voice says
     adjust: {
       type: 'object',
       properties: {
@@ -75,7 +76,7 @@ The tiles read left to right, top to bottom: the first three are the first secon
 Title: ${meta.title}
 Design theme: ${meta.theme}
 Scenes: ${meta.scenes}
-
+${meta.narration ? `The narration, scene by scene (the captions in each tile show where it is):\n${meta.narration.map((n, i) => `${i + 1}. ${n}`).join('\n')}\nAlso fill "mismatches": every tile whose picture contradicts the words spoken there (wrong place, a missing or wrong person, a body doing something else, the wrong thing in a hand), one short sentence each with the scene number. Empty when all match.\n` : ''}
 Score each criterion 1-10 (8 = good enough to publish, 10 = best in class):
 - hook: does something strong and readable happen in the first three tiles?
 - readability: would every piece of text read on a phone at 360 px wide? Any text cut off, overlapping, or spilling past the edges?
@@ -102,7 +103,7 @@ verdict: one sentence.`;
     tools: ['Read'],
     cwd: path.dirname(sheetPath),
     images: [sheetPath],
-    maxTokens: 2000,
+    maxTokens: 4000,
   });
 }
 
@@ -159,6 +160,7 @@ async function reviewAndFix(render, args, result, { rounds = cfg.critiqueRounds,
         theme: `${currentArgs.theme.label || currentArgs.theme.id} (energy ${currentArgs.theme.energy || 'normal'})`,
         scenes: currentArgs.scenes.length,
         isShort: cfg.format === 'shorts',
+        narration: currentArgs.scenes.some((s) => s.visual && s.visual.type === 'drama') ? currentArgs.scenes.map((s) => s.narration) : null,
       });
     } catch (e) {
       log(`Critique: review failed (${e.message}); keeping the render`);
@@ -167,6 +169,7 @@ async function reviewAndFix(render, args, result, { rounds = cfg.critiqueRounds,
     review = { ...r, min: minScore(r.scores), avg: Number(avgScore(r.scores).toFixed(1)), rerendered: false, round };
     log(`Critique round ${round}: min ${review.min}, avg ${review.avg} - ${r.verdict}`);
     for (const p of (r.problems || []).slice(0, 3)) log(`  - ${p}`);
+    for (const m of r.mismatches || []) log(`  - picture and words differ: ${m}`);
     const wanted = changes(r.adjust);
     if (review.min >= min || !wanted.length) return { result: current, review };
     log(`Critique: re-rendering with ${wanted.join(', ')}`);

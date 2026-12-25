@@ -17,9 +17,9 @@ import { clothMap, lined, lineLook, LineEye, LineNose } from './Line';
 export const PERSON_W = 400;
 export const PERSON_H = 1000;
 
-const SKIN = { 1: ['#f6cfac', '#e3b089'], 2: ['#dda277', '#c4845a'], 3: ['#a9714a', '#8c5a38'] };
+export const SKIN = { 1: ['#f6cfac', '#e3b089'], 2: ['#dda277', '#c4845a'], 3: ['#a9714a', '#8c5a38'] };
 // Outfit colour: [main, shade, the orna / border that goes with it].
-const CLOTH = {
+export const CLOTH = {
   pink: ['#f2a1bb', '#d9809d', '#a6e3cf'],
   red: ['#d9483c', '#b5352b', '#f5c64f'],
   maroon: ['#93304a', '#76233a', '#e9b64a'],
@@ -33,22 +33,22 @@ const CLOTH = {
   black: ['#2b2a30', '#1c1b20', '#c9a24a'],
   grey: ['#8b9098', '#6f747c', '#e6c35a'],
 };
-const HAIR = '#231815';
-const GREY = '#cfcac2';
-const INK = '#2a1d18';
+export const HAIR = '#231815';
+export const GREY = '#cfcac2';
+export const INK = '#2a1d18';
 const LIP = '#b4564f';
-const BLUSH = 'rgba(235,110,110,0.28)';
+export const BLUSH = 'rgba(235,110,110,0.28)';
 // One warm dark-brown outline on every silhouette shape (head, hair, garment, arms, hands, feet); decoration stays unstroked.
-const OUT = '#5a3524';
+export const OUT = '#5a3524';
 const SW = 5; // the outline's width in person units; a shot passes `ink` so it keeps the same width on screen at any crop
-const InkContext = React.createContext(SW);
+export const InkContext = React.createContext(SW);
 const useLn = () => ({ stroke: OUT, strokeWidth: React.useContext(InkContext), strokeLinejoin: 'round' });
 
-const FEMALE = ['girl', 'woman', 'mother', 'grandma', 'hijabi', 'littlegirl'];
+export const FEMALE = ['girl', 'woman', 'mother', 'grandma', 'hijabi', 'littlegirl'];
 // What people can wear (src/dramaVisuals.js OUTFITS keeps the same list).
 export const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa', 'frock', 'teacher', 'doctor', 'police', 'shopkeeper'];
 const LITTLE = ['littleboy', 'littlegirl', 'baby'];
-const LITTLE_HEAD = 1.3; // a small child's head is big for the body
+export const LITTLE_HEAD = 1.3; // a small child's head is big for the body
 /** How tall a kind of person stands against a grown one. */
 export const heightOf = (kind) => ({ girl: 0.94, boy: 0.94, littleboy: 0.64, littlegirl: 0.62, baby: 0.335 }[kind] || 1);
 export const isLittle = (kind) => LITTLE.includes(kind);
@@ -62,7 +62,7 @@ const ARMS = {
   point: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [350, 360], [430, 330]]],
   chest: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [300, 440], [214, 380]]],
   face: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [304, 400], [250, 205]]],
-  phone: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [316, 390], [262, 196]]],
+  phone: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [352, 330], [300, 236]]], // held at the ear, clear of the eye
   hold: [[[122, 312], [108, 430], [168, 470]], [[278, 312], [292, 430], [232, 470]]],
   arms: [[[122, 312], [126, 440], [262, 420]], [[278, 312], [274, 452], [140, 432]]],
   head: [[[122, 312], [64, 230], [146, 118]], [[278, 312], [336, 230], [254, 118]]],
@@ -74,6 +74,11 @@ const ARMS = {
   hips: [[[122, 312], [58, 424], [128, 520]], [[278, 312], [342, 424], [272, 520]]],
   hug: [[[122, 312], [150, 420], [214, 430]], [[278, 312], [352, 360], [428, 336]]],
   sit: [[[122, 312], [108, 440], [150, 548]], [[278, 312], [292, 440], [250, 548]]],
+  run: [[[122, 312], [100, 420], [150, 440]], [[278, 312], [300, 420], [250, 440]]], // pumped by the frame in armsAt
+  lie: [[[122, 312], [104, 440], [116, 560]], [[278, 312], [296, 440], [284, 560]]], // laid down by Lying in index.jsx
+  away: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [300, 440], [288, 560]]],
+  holdhand: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [330, 430], [372, 536]]], // the hand towards the other person
+  bedside: [[[122, 312], [108, 420], [152, 384]], [[278, 312], [292, 420], [214, 392]]], // sitting by a bed, both hands on the one in it
   walk: [[[122, 312], [100, 440], [112, 560]], [[278, 312], [300, 440], [288, 560]]], // swung by the frame in armsAt
 };
 
@@ -148,6 +153,12 @@ export function armsAt(pose, t, gesture = 0, seed = 1) {
       [[122, 312], [108 + sw * 22, 440], [116 + sw * 48, 556]],
       [[278, 312], [292 - sw * 22, 440], [284 - sw * 48, 556]],
     ];
+  } else if (pose === 'run') {
+    const sw = Math.sin(t / 2.6);
+    table = [
+      [[122, 312], [96, 420], [146 + sw * 34, 440 - sw * 70]],
+      [[278, 312], [304, 420], [254 + sw * 34, 440 + sw * 70]],
+    ];
   } else if (pose === 'clap') {
     const k = Math.abs(Math.sin(t / 3)) * 20;
     table = [
@@ -189,7 +200,7 @@ const Hand = ({ tone, inner }) => {
   );
 };
 
-const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false, side = 'l' }) => {
+export const Arm = ({ pts, cloth, tone, w = 44, sleeve, thumb = false, side = 'l' }) => {
   const ln = useLn();
   const sw = ln.strokeWidth;
   const [a0, b, c] = pts;
@@ -286,7 +297,7 @@ const Held = ({ what, accent }) => {
 /* ---------- faces ---------- */
 
 /** The mouth for this frame: the mood's shape at rest, or open/closed syllables while talking. */
-function mouthShape(mood, talking, t, seed) {
+export function mouthShape(mood, talking, t, seed) {
   if (talking) {
     const k = Math.floor(t / 3);
     const r = random(`talk-${seed}-${k}`);
@@ -533,19 +544,19 @@ const FacialHair = ({ kind }) => {
 /** The outfit a kind of person wears when the cast gives none. */
 export const DEFAULT_OUTFIT = { girl: 'salwar', woman: 'salwar', hijabi: 'salwar', mother: 'saree', grandma: 'saree', father: 'panjabi', grandpa: 'panjabi', boy: 'shirt', man: 'shirt', littleboy: 'tshirt', littlegirl: 'frock', baby: 'tshirt' };
 
-const NAVY = '#26407a';
-const SHIRT_WHITE = '#f5f6f8';
-const BLAZER = '#2f3b52';
-const PANTS = '#3b3f4a';
-const JEANS = '#3d5a80';
-const GENJI = '#f3f1ea';
+export const NAVY = '#26407a';
+export const SHIRT_WHITE = '#f5f6f8';
+export const BLAZER = '#2f3b52';
+export const PANTS = '#3b3f4a';
+export const JEANS = '#3d5a80';
+export const GENJI = '#f3f1ea';
 const COAT = '#fbfcfd';
 const POLICE = '#5b7da3';
 const POLICE_D = '#26334d';
-const APRON = '#efe3c8';
+export const APRON = '#efe3c8';
 
 /** Colours of the parts a seated person shows: [lap, shins]. */
-function seatColors(outfit, cloth, female) {
+export function seatColors(outfit, cloth, female) {
   const [c] = cloth;
   switch (outfit) {
     case 'salwar':
@@ -573,7 +584,7 @@ function seatColors(outfit, cloth, female) {
 }
 
 /** The colour of the sleeves (a blazer, a school shirt, a genji are not the outfit colour). */
-function sleeveColor(outfit, cloth, female) {
+export function sleeveColor(outfit, cloth, female) {
   if (outfit === 'suit') return BLAZER;
   if (outfit === 'school') return female ? NAVY : SHIRT_WHITE;
   if (outfit === 'lungi') return GENJI;
@@ -614,6 +625,38 @@ const Shorts = ({ color, tone }) => {
     </g>
   );
 };
+
+// Where a garment ends and the moving legs begin (the rest reach the ankles: a stride shows only below them).
+export const HEM = { shirt: 588, tshirt: 588, suit: 606, teacher: 588, police: 588, doctor: 744, shopkeeper: 742, frock: 772, panjabi: 804 };
+
+/** The legs of a walking or running person: they swing from the hips and the foot coming forward lifts. */
+const Stride = ({ t, run, color, shoe, female }) => {
+  const ln = useLn();
+  const ph = t / (run ? 2.6 : 5);
+  const reach = run ? 120 : 52;
+  return (
+    <g>
+      {[0, 1].map((i) => {
+        const a = ph + i * Math.PI;
+        const hip = [i ? 226 : 174, 580];
+        const foot = [hip[0] + Math.sin(a) * reach, 936 - Math.max(0, Math.cos(a)) * (run ? 120 : 30)];
+        const knee = [(hip[0] + foot[0]) / 2 + (run ? 46 : 14) * Math.max(0, Math.cos(a)) + 6, (hip[1] + foot[1]) / 2];
+        const d = limb(hip, knee, foot, 0, 0.35);
+        const w = female ? 40 : 48;
+        return (
+          <g key={i}>
+            <path d={d} fill="none" stroke={OUT} strokeWidth={w + ln.strokeWidth * 2} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={d} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+            <ellipse cx={foot[0] + 12} cy={foot[1] + 16} rx={32} ry={14} fill={shoe} {...ln} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/** The back of a head that is turned away: hair (or the covering) over the whole face. */
+const BackOfHead = ({ color }) => <path d="M 134 158 Q 130 88 200 86 Q 270 88 266 158 L 264 204 Q 252 258 200 264 Q 148 258 136 204 Z" fill={color} {...useLn()} />;
 
 const Body = ({ outfit, kind, cloth, tone }) => {
   const ln = useLn();
@@ -901,21 +944,33 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
   const arms = armsAt(pose, t, gesture, seed);
   const sleeve = wear === 'tshirt' || wear === 'lungi' || wear === 'frock' || wear === 'shopkeeper' || (wear === 'shirt' && (kind === 'boy' || kind === 'man' || little)) ? 'short' : 'long';
   const sleeveCloth = sleeveColor(wear, cloth, female);
-  const holdWhat = pose === 'phone' ? 'phone' : pose === 'hold' ? hold || 'book' : '';
+  const holdWhat = pose === 'phone' ? 'phone' : pose === 'hold' ? hold : ''; // nothing named: empty hands, never a stand-in
   const shrink = grown && little ? 1 : heightOf(kind);
   const headSize = little ? `translate(200 285) scale(${LITTLE_HEAD}) translate(-200 -285)` : undefined;
   // a burqa brings its own head covering, in the burqa's colour
   const head = wear === 'burqa' ? 'hijabi' : kind;
   const veil = wear === 'burqa' ? cloth[0] : null;
   const wrapsHead = head === 'mother' || head === 'grandma' || head === 'hijabi';
-  const sit = pose === 'sit';
-  const bob = pose === 'walk' ? -Math.abs(Math.sin(t / 5)) * 8 : 0;
+  const sit = pose === 'sit' || pose === 'bedside';
+  const away = pose === 'away';
+  const strides = pose === 'walk' || pose === 'run';
+  const hem = HEM[wear] || 866;
+  const clipId = React.useId().replace(/[^\w-]/g, ''); // two walkers in one shot keep their own clip
+  const bob = pose === 'walk' ? -Math.abs(Math.sin(t / 5)) * 8 : pose === 'run' ? -Math.abs(Math.sin(t / 2.6)) * 22 : 0;
   const headTilt = sad ? 4 : mood === 'think' ? -4 : mood === 'shy' ? 6 : mood === 'laugh' ? Math.sin(t / 3) * 3 : mood === 'proud' ? -3 : 0;
 
   const upper = (
     <g>
       <g transform={headSize}><HairBack kind={head} cloth={cloth} t={t} veil={veil} /></g>
-      <Body outfit={wear} kind={kind} cloth={cloth} tone={tone} />
+      {strides ? (
+        <g>
+          <clipPath id={`hem-${clipId}`}><rect x={-200} y={-200} width={800} height={200 + hem} /></clipPath>
+          <Stride t={t} run={pose === 'run'} color={seatColors(wear, cloth, female)[1]} shoe={female ? tone : '#2a2522'} female={female} />
+          <g clipPath={`url(#hem-${clipId})`}><Body outfit={wear} kind={kind} cloth={cloth} tone={tone} /></g>
+        </g>
+      ) : <Body outfit={wear} kind={kind} cloth={cloth} tone={tone} />}
+      {/* from behind there are no buttons, collar or tie */}
+      {away && wear !== 'saree' ? <path d="M 152 300 Q 200 286 248 300 L 254 556 L 146 556 Z" fill={sleeveCloth} /> : null}
       {/* neck and head */}
       <path d="M 178 236 L 222 236 L 226 300 Q 200 316 174 300 Z" fill={toneShade} />
       <path d="M 178 236 L 175 292 M 222 236 L 225 292" fill="none" stroke={OUT} strokeWidth={ink} strokeLinecap="round" />
@@ -935,12 +990,13 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
         <Eye x={170} mood={mood} blink={blink} female={female} tone={tone} />
         <Eye x={230} mood={mood} blink={blink} female={female} tone={tone} />
         {lineLook() ? <LineNose /> : <path d="M 200 186 Q 194 206 198 212 Q 203 214 208 210" fill="none" stroke={toneShade} strokeWidth={4} strokeLinecap="round" />}
-        <FacialHair kind={kind} />
+        {away ? null : <FacialHair kind={kind} />}
         <Mouth shape={mouthShape(mood, talking, t, seed)} />
         {mood === 'cry' ? <Tears t={t} /> : null}
         <MoodMarks mood={mood} toneShade={toneShade} t={t} />
         {kind === 'grandpa' || kind === 'grandma' ? <path d="M 152 170 Q 170 162 186 172 M 214 172 Q 230 162 248 170 M 186 176 L 214 176" fill="none" stroke="#6b5a4c" strokeWidth={3} /> : null}
-        <HairFront kind={head} cloth={cloth} t={t} veil={veil} />
+        {away ? <BackOfHead color={head === 'hijabi' ? veil || cloth[2] : wrapsHead ? cloth[0] : kind === 'grandpa' ? GREY : HAIR} /> : null}
+        {away && head !== 'grandpa' ? null : <HairFront kind={head} cloth={cloth} t={t} veil={veil} />}
         <JobHead outfit={chosen} covered={wrapsHead} />
       </g>
     </g>
@@ -951,7 +1007,7 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
       <Arm pts={arms[0]} cloth={sleeveCloth} tone={tone} sleeve={sleeve} side="l" />
       {wear === 'saree' ? <g clipPath={sit ? 'url(#drama-sit-clip)' : undefined}><Pallu cloth={cloth} /></g> : null}
       {holdWhat ? (
-        <g transform={pose === 'phone' ? 'translate(262 204) rotate(-12)' : 'translate(200 470)'}>
+        <g transform={pose === 'phone' ? 'translate(288 200) rotate(-8)' : 'translate(200 470)'}>
           <Held what={holdWhat} accent={accent} />
         </g>
       ) : null}
@@ -991,8 +1047,8 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
 
   return inked(
     <g transform={`${flip ? `translate(${PERSON_W} 0) scale(-1 1)` : ''} translate(200 1000) scale(${shrink}) translate(-200 -1000)`}>
-      <ellipse cx={200} cy={962} rx={130} ry={16} fill="rgba(0,0,0,0.18)" />
-      <g transform={`translate(0 ${breathe + bob}) rotate(${lean} 200 900)`}>
+      {pose === 'lie' ? null : <ellipse cx={200} cy={962} rx={130} ry={16} fill="rgba(0,0,0,0.18)" />}
+      <g transform={`translate(0 ${breathe + bob}) rotate(${lean + (pose === 'run' ? 7 : 0)} 200 900)`}>
         {upper}
         {armsAndHeld}
       </g>
@@ -1004,8 +1060,9 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
 export const Person = lined(PersonDrawn, ({ color = 'blue' }, look) => clothMap(look, color, CLOTH[color] || CLOTH.blue, [JEANS, PANTS, NAVY, BLAZER, '#2f3d5c']));
 
 /** Where to crop the 400 x 1000 person box for each frame: [x, y, width, height] around the person. */
-export const frameBox = (frame, kind) => {
-  const box = FRAME_BOX[frame] || FRAME_BOX.mid;
+export const frameBox = (frame, kind, pose = 'stand') => {
+  const b = FRAME_BOX[frame] || FRAME_BOX.mid;
+  const box = pose === 'sit' && frame !== 'full' ? [b[0], b[1] + SIT_DROP, b[2], b[3]] : b; // a seated face is lower
   if (frame === 'full' || !isLittle(kind)) return box;
   // a small child: the same crop around the smaller body (which shrinks towards its feet), a little higher for the big head
   const [x, y, w, h] = box;

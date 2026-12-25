@@ -149,5 +149,7 @@ test('the renderer keeps items out of the people\'s span and shows none where th
   const r = fs.readFileSync(path.join(__dirname, '../src/remotion/drama/Assets.jsx'), 'utf8');
   assert.match(r, /avoid/);
   assert.match(r, /feet > bottom/);
-  assert.match(fs.readFileSync(path.join(__dirname, '../src/remotion/drama/index.jsx'), 'utf8'), /avoid=\{\[Math\.min\(\.\.\.xs\)/);
+  const shot = fs.readFileSync(path.join(__dirname, '../src/remotion/drama/index.jsx'), 'utf8');
+  assert.equal(shot.match(/avoid=\{avoid\}/g).length, 2);
+  assert.match(shot, /const avoid = \[Math\.min\(\.\.\.xs\) - move/, 'scenery must not follow someone who runs across');
 });

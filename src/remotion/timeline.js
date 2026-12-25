@@ -38,3 +38,22 @@ export function buildTimeline(props) {
   });
   return { introFrames, outroFrames, items, outroStart: cursor, total: cursor + outroFrames };
 }
+
+/**
+ * When a shot's line is spoken, as scene frames [from, to): the quote of the narration that the shot (words
+ * `first`..`last`) covers and that reads most like `say`. null = the narration has no quotes, so nothing is known;
+ * [] = it has quotes, but none in this shot (the narrator is talking).
+ */
+export function lineFrames({ narration, say, starts, first, last, end }) {
+  const text = String(narration || '');
+  const count = (t) => t.split(/\s+/).filter(Boolean).length;
+  const bag = (t) => new Set(t.replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean));
+  const quotes = [...text.matchAll(/"[^"]+"|“[^”]+”|«[^»]+»/gu)].map((m) => ({ a: count(text.slice(0, m.index)), b: count(text.slice(0, m.index + m[0].length)) - 1, words: bag(m[0]) }));
+  if (!quotes.length) return null;
+  const want = bag(String(say || ''));
+  const score = (q) => [...q.words].filter((w) => want.has(w)).length;
+  const here = quotes.filter((q) => q.b >= first && q.a <= last).sort((p, q) => score(q) - score(p));
+  if (!here.length) return [];
+  const { a, b } = here[0];
+  return [starts[a] ?? 0, b + 1 < starts.length ? starts[b + 1] : end];
+}

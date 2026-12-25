@@ -37,6 +37,7 @@ const DRAMA_SHOT = {
     place: { type: 'string' },
     frame: { type: 'string' },
     hold: { type: 'string' },
+    withHold: { type: 'string' },
     say: { type: 'string' },
     sayBy: { type: 'string' },
     night: { type: 'boolean' },
@@ -385,4 +386,4 @@ function scriptShortfall(actualWords, askedWords) {
   return Math.round((1 - actualWords / askedWords) * 100);
 }
 
-module.exports = { writeScript, devRules, lengthPlan, minutesLabel, SCRIPT_SCHEMA, scriptTimeoutSec, scriptShortfall, ownerInstructions };
+module.exports = { writeScript, devRules, lengthPlan, minutesLabel, SCRIPT_SCHEMA, DRAMA_SHOT, scriptTimeoutSec, scriptShortfall, ownerInstructions };

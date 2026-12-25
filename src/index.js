@@ -41,6 +41,7 @@ async function main() {
   // 2. Script
   log('Writing script...');
   let script = validateVisuals(await writeScript(topic), cfg);
+  if (require('./dramaVisuals').isDramaMode(cfg.scriptMode) && cfg.dramaMatch) script = await require('./dramaMatch').matchScenes(script); // soft-fails
   if (require('./dramaVisuals').isDramaMode(cfg.scriptMode) && cfg.dramaAssets) script = await require('./dramaAssets').withAssets(script); // soft-fails
   if (cfg.directorPass && !['story', 'drama', 'mathstory'].includes(cfg.scriptMode)) script = await require('./director').withDirection(script, cfg); // soft-fails
   const slug = `${localDate()}-${slugify(script.title)}`;

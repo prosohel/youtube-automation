@@ -76,6 +76,8 @@ const cfg = (module.exports = {
   directGraphics: (process.env.DIRECT_GRAPHICS || 'true').toLowerCase() !== 'false',
   // Drama mode: a second Claude call draws scenery and props for the story (src/dramaAssets.js). Off = the library places only.
   dramaAssets: (process.env.DRAMA_ASSETS || 'true').toLowerCase() !== 'false',
+  // Drama mode: Claude checks every shot against the words spoken over it and corrects the ones that differ (src/dramaMatch.js).
+  dramaMatch: (process.env.DRAMA_MATCH || 'true').toLowerCase() !== 'false',
   // Director pass: a second call that re-plans every scene's transition, camera and sound cues with the whole video in view (src/director.js). Off by default.
   directorPass: (process.env.DIRECTOR_PASS || 'false').toLowerCase() === 'true',
   // The thumbnail: '' = Claude picks the style per video, or one of src/thumbnail.js STYLES for every video.

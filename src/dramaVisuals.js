@@ -20,14 +20,16 @@ const COLORS = ['pink', 'red', 'maroon', 'orange', 'yellow', 'green', 'teal', 'b
 // What a person wears; none given = their kind's usual clothes (src/remotion/drama/People.jsx DEFAULT_OUTFIT).
 const OUTFITS = ['salwar', 'saree', 'panjabi', 'shirt', 'tshirt', 'school', 'suit', 'lungi', 'burqa', 'frock', 'teacher', 'doctor', 'police', 'shopkeeper'];
 const MOODS = ['neutral', 'happy', 'laugh', 'sad', 'cry', 'shocked', 'scared', 'worried', 'angry', 'think', 'shy', 'proud', 'love', 'tired', 'sleep'];
-const POSES = ['stand', 'walk', 'sit', 'wave', 'point', 'chest', 'face', 'cover', 'head', 'phone', 'hold', 'arms', 'hips', 'shrug', 'pray', 'clap', 'thumbs', 'hug'];
+const POSES = ['stand', 'walk', 'sit', 'wave', 'point', 'chest', 'face', 'cover', 'head', 'phone', 'hold', 'arms', 'hips', 'shrug', 'pray', 'clap', 'thumbs', 'hug', 'run', 'lie', 'away', 'holdhand'];
+const CHECKED_POSES = [...POSES, 'bedside']; // bedside: made by the checker, a holdhand beside someone lying in a bed
+const BEDS = ['bedroom', 'hospital', 'home']; // places where a lying person is in a bed; anywhere else they lie on the ground
 const HOLDS = ['phone', 'book', 'paper', 'tiffin', 'baby'];
-const PLACES = ['home', 'bedroom', 'study', 'kitchen', 'classroom', 'coaching', 'street', 'village', 'office', 'shop', 'plain'];
+const PLACES = ['home', 'bedroom', 'study', 'kitchen', 'classroom', 'coaching', 'street', 'village', 'office', 'shop', 'hospital', 'plain'];
 const FRAMES = ['close', 'mid', 'full'];
 const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text']; // and the maths shots of src/mathStory.js
 
 const LIMIT = {
-  name: 14, say: 44, header: 30, sub: 34, msg: 40, row: 18, stamp: 10, month: 18, title: 24, score: 4, item: 24,
+  name: 14, say: 44, header: 30, sub: 34, msg: 40, row: 18, stamp: 10, month: 18, title: 24, score: 4, item: 36,
   time: 5, label: 22, text: 60, status: 14,
 };
 const MAX_SHOTS = 4;
@@ -81,7 +83,7 @@ function lookOf(cast, id) {
 function personOf(cast, s, prefix = '') {
   // a checked shot holds its people as `a` (and `b`): checking it again keeps them
   const ready = prefix ? s.b : s.a;
-  if (ready && typeof ready === 'object') return { ...cleanLook(ready), mood: oneOf(ready.mood, MOODS, 'neutral'), pose: oneOf(ready.pose, POSES, 'stand') };
+  if (ready && typeof ready === 'object') return { ...cleanLook(ready), mood: oneOf(ready.mood, MOODS, 'neutral'), pose: oneOf(ready.pose, CHECKED_POSES, 'stand') };
   // the second person: its id is `with`, its mood and pose `withMood` / `withPose`
   const k = (name) => s[prefix ? prefix + name[0].toUpperCase() + name.slice(1) : name];
   return {
@@ -90,6 +92,25 @@ function personOf(cast, s, prefix = '') {
     pose: oneOf(k('pose'), POSES, 'stand'),
   };
 }
+
+/** What person `p` has in their hands. An empty-handed "hold" stands, and a thing to hold is really held. */
+function inHands(p, raw) {
+  const hold = oneOf(raw, HOLDS, '');
+  if (hold && (hold === 'baby' || p.pose === 'stand')) p.pose = 'hold'; // a baby is carried in both arms
+  if (!hold && p.pose === 'hold') p.pose = 'stand';
+  return hold;
+}
+
+/** In a split, a call or a maths shot only the upper body stands there: poses that need the whole room are drawn standing. */
+const inFrame = (p) => {
+  if (['run', 'lie', 'away', 'holdhand', 'bedside'].includes(p.pose)) p.pose = 'stand';
+  return p;
+};
+const emptyHanded = (p) => (inHands(inFrame(p), ''), p);
+const INDOOR_SLEEP = ['home', 'bedroom', 'study', 'plain']; // asleep here = in the bed at home; anywhere else they lie where they are
+
+/** night: true is kept; night: false only where it says something (someone asleep is in a night room unless told otherwise). */
+const nightOf = (s, a) => (s.night === true ? { night: true } : s.night === false && a.mood === 'sleep' ? { night: false } : {});
 
 /* ---------- shots ---------- */
 
@@ -102,12 +123,14 @@ const digits = (v, max) => {
 const SHOT = {
   person(s, cast) {
     const out = { kind: 'person', a: personOf(cast, s), place: oneOf(s.place, PLACES, 'home'), frame: oneOf(s.frame, FRAMES, 'mid') };
-    const hold = oneOf(s.hold, HOLDS, '');
+    const hold = inHands(out.a, s.hold);
     if (hold) out.hold = hold;
-    if (hold === 'baby') out.a.pose = 'hold'; // carried in both arms
+    if (out.a.pose === 'holdhand' || out.a.pose === 'bedside') out.a.pose = 'stand'; // nobody there to hold on to
+    if (out.a.mood === 'sleep' && !INDOOR_SLEEP.includes(out.place)) out.a.pose = 'lie'; // a patient in the ward's bed, someone unconscious on the road
+    if (out.a.pose === 'lie' || out.a.pose === 'run') out.frame = 'full'; // the whole body is the point
     const say = clip(s.say, LIMIT.say);
     if (say) out.say = say;
-    if (bool(s.night)) out.night = true;
+    Object.assign(out, nightOf(s, out.a));
     if (bool(s.tag) && out.a.name) out.tag = true;
     const items = checkItems(s.items); // scenery Claude drew for this story (src/dramaAssets.js)
     if (items.length) out.items = items;
@@ -122,9 +145,16 @@ const SHOT = {
     const b = personOf(cast, s, 'with');
     if (!s.with && !s.b) return SHOT.person(s, cast);
     const out = { kind: 'two', a, b, place: oneOf(s.place, PLACES, 'home') };
-    const hold = oneOf(s.hold, HOLDS, ''); // in the hands of the first person
+    const hold = inHands(a, s.hold); // in the hands of the first person
     if (hold) out.hold = hold;
-    if (hold === 'baby') a.pose = 'hold';
+    const withHold = inHands(b, s.withHold); // and of the second
+    if (withHold) out.withHold = withHold;
+    // hands are held by both: two people standing reach for each other, beside a bed the visitor sits and leans over
+    if ([a, b].some((p) => p.pose === 'holdhand' || p.pose === 'bedside')) {
+      const lying = [a, b].find((p) => p.pose === 'lie');
+      if (!lying) a.pose = b.pose = 'holdhand';
+      else [a, b].find((p) => p !== lying).pose = BEDS.includes(out.place) ? 'bedside' : 'chest';
+    }
     const say = clip(s.say, LIMIT.say);
     if (say) {
       out.say = say;
@@ -149,7 +179,7 @@ const SHOT = {
     return { kind: 'chat', name: clip(s.name, LIMIT.name) || who.name || 'বন্ধু', who, messages, typing: clip(s.typing, LIMIT.msg) };
   },
   call(s, cast) {
-    return { kind: 'call', a: personOf(cast, s), name: clip(s.name, LIMIT.name) || lookOf(cast, s.who).name, night: bool(s.night) };
+    return { kind: 'call', a: emptyHanded(personOf(cast, s)), name: clip(s.name, LIMIT.name) || lookOf(cast, s.who).name, night: bool(s.night) };
   },
   incoming(s, cast) {
     const name = clip(s.name, LIMIT.name) || lookOf(cast, s.who).name;
@@ -202,10 +232,16 @@ const SHOT = {
   },
   split(s, cast) {
     if (!s.with && !s.b) return null;
+    const a = inFrame(personOf(cast, s));
+    const b = inFrame(personOf(cast, s, 'with'));
+    const hold = inHands(a, s.hold);
+    const withHold = inHands(b, s.withHold);
     return {
       kind: 'split',
-      a: personOf(cast, s),
-      b: personOf(cast, s, 'with'),
+      a,
+      b,
+      ...(hold ? { hold } : {}),
+      ...(withHold ? { withHold } : {}),
       labelA: clip(s.label || s.labelA, LIMIT.label),
       labelB: clip(s.withLabel || s.labelB, LIMIT.label),
       night: bool(s.night),
@@ -221,7 +257,7 @@ const SHOT = {
 for (const kind of MATH_KINDS) {
   SHOT[kind] = (s, cast) => {
     const out = MATH_SHOT[kind](s);
-    if (out && (s.a || cast.some((c) => c.id === s.who))) out.a = personOf(cast, s);
+    if (out && (s.a || cast.some((c) => c.id === s.who))) out.a = emptyHanded(personOf(cast, s));
     return out;
   };
 }
@@ -229,7 +265,7 @@ for (const kind of MATH_KINDS) {
 /** Word index the shot cuts in on: the first word (after the previous cut) that contains its cue. */
 const bare = (w) => String(w).replace(/[।,!?.…'"“”‘’:;()-]/g, '').trim();
 function cueIndex(words, cue, after) {
-  const c = typeof cue === 'string' ? bare(cue.split(/s+/)[0] || '') : '';
+  const c = typeof cue === 'string' ? bare(cue.trim().split(/\s+/)[0] || '') : '';
   if (!c) return -1;
   const rest = words.map((w, i) => ({ w: bare(w), i })).filter((x) => x.i > after && x.w);
   // the word itself first; then the word with an ending on it (দাঁড়ালেন for দাঁড়ালো is not, মায়ের for মা is)
@@ -240,6 +276,16 @@ function cueIndex(words, cue, after) {
   // the cue carries an ending the narration word lacks: only when they are nearly the same word
   const shorter = rest.find((x) => x.w.length >= 3 && c.startsWith(x.w) && c.length - x.w.length <= 2);
   return shorter ? shorter.i : -1;
+}
+
+const PEOPLE = ['person', 'two'];
+/** Whether a shot shows this person (looks are copied into shots, so the same look is the same person). */
+const shows = (shot, p) => [shot.a, shot.b].some((q) => q && ['kind', 'name', 'skin', 'color'].every((k) => q[k] === p[k]));
+/** The quoted lines of a narration as [first word index, last word index]. */
+function quoteSpans(text) {
+  const count = (t) => t.split(/\s+/).filter(Boolean).length;
+  const all = String(text);
+  return [...all.matchAll(/"[^"]+"|“[^”]+”|«[^»]+»/gu)].map((m) => [count(all.slice(0, m.index)), count(all.slice(0, m.index + m[0].length)) - 1]);
 }
 
 /**
@@ -274,6 +320,13 @@ function checkDramaVisual(v, { cast = [], narration = '' } = {}) {
     const hi = j < ats.length ? ats[j] : words.length;
     for (let k = i; k < j; k++) ats[k] = Math.round(lo + ((hi - lo) * (k - i + 1)) / (j - i + 1));
   }
+  // A spoken line stays on the person who says it: a cut to someone else inside the quote waits until it ends.
+  for (let i = 1; i < ats.length; i++) {
+    const [was, now] = [shots[i - 1].shot, shots[i].shot];
+    if (!was.say || !PEOPLE.includes(now.kind) || shows(now, was.sayBy === 'b' ? was.b : was.a)) continue;
+    const quote = quoteSpans(narration).find(([from, to]) => ats[i] > from && ats[i] <= to && ats[i - 1] <= to);
+    if (quote) ats[i] = quote[1] + 1;
+  }
   // Cuts run strictly forward inside the words; a shot squeezed out of them is dropped.
   const out = [];
   let last = -1;
@@ -294,8 +347,8 @@ function dramaPrompt(language) {
     `  id: short lowercase latin; kind: ${KINDS.join('|')} (girl/boy: teenage students; woman/man: young adults; mother: the anchal over her head and a bindi; father: moustache; grandma: grey hair; grandpa: tupi cap and white beard; hijabi: a woman in a hijab; littleboy/littlegirl: a small child of 4-9, a younger brother or sister, half as tall as the others; baby: under 2, sits on the floor, laughs, cries, sleeps, never says words); name: how the story calls them in ${language} (max ${L.name} characters); skin: ${SKINS.join('|')} (1 light, 3 dark); color: their outfit colour, one of ${COLORS.join('|')}, different for each person; outfit (optional, each kind has its usual clothes: girl/woman/hijabi salwar, mother/grandma saree, father/grandpa panjabi, boy/man shirt, littleboy tshirt, littlegirl frock): ${OUTFITS.join('|')} (salwar: salwar kameez with orna; tshirt: t-shirt and jeans; school: school uniform; suit: blazer and tie, an office or a boss; lungi: checked lungi and genji, a village man, a worker at home; burqa: a long robe with a hijab, black or grey suits it; frock: a little girl's dress; and for a person's JOB, on any grown man or woman: teacher: glasses and a sweater vest, a woman teacher a saree; doctor: white coat and stethoscope; police: uniform and cap; shopkeeper: apron and a gamcha on the shoulder). A teacher, doctor, police officer or shopkeeper in the story always wears that outfit. Pick it to fit the role and the place.`,
     '- For each scene the "visual" is {"type":"drama","shots":[...]}: 1-4 shots that cut on the voice, like an animated drama Short. The first shot starts with the scene; every later shot has "cue": ONE word copied exactly from this scene\'s narration, the shot cuts in when the voice says it (a word that appears twice cuts on its first use after the previous cut, so pick a word that is unique in the sentence). Use 2-3 shots in most scenes so the picture changes every 2-3 seconds.',
     '  Shot kinds (who / with are cast ids):',
-    `  - {"kind":"person","who":"sumaiya","mood":"cry","pose":"face","place":"bedroom","frame":"close"}: one person. mood: ${MOODS.join('|')} (laugh: laughing out loud; scared: frightened, a sweat drop; worried: anxious; shy: eyes down, blushing; proud: chin up, a smirk; love: heart eyes; tired: heavy eyelids; sleep: asleep in bed); pose: ${POSES.join('|')} (walk: walking; sit: sitting on a chair; chest: hand on the heart; face: one hand wiping tears; cover: both hands over the face; head: both hands on the head, despair; phone: phone at the ear; hold: holding "hold": ${HOLDS.join('|')} (baby: a wrapped baby in the arms, for a mother, father or grandparent; in a "two" shot it is "who" that holds); arms: arms crossed; hips: hands on the hips, scolding; shrug: palms up, "what can I do"; pray: hands raised in munajat; clap: clapping; thumbs: thumbs up; hug: arms out to hug, use it in a "two" shot); place: ${PLACES.join('|')}; frame: close (face, for emotion) | mid (waist up) | full. Optional "say": the words this person says, in a speech bubble (max ${L.say} characters, use it for the key lines of dialogue); "night": true for a dark night room; "tag": true shows their name over them (first appearance).`,
-    `  - {"kind":"two","who":"ma","with":"sumaiya","mood":"sad","withMood":"cry","pose":"chest","withPose":"face","place":"home","say":"কাঁদিস না মা","sayBy":"who"}: two people facing each other; "sayBy": who|with says the bubble line.`,
+    `  - {"kind":"person","who":"sumaiya","mood":"cry","pose":"face","place":"bedroom","frame":"close"}: one person. mood: ${MOODS.join('|')} (laugh: laughing out loud; scared: frightened, a sweat drop; worried: anxious; shy: eyes down, blushing; proud: chin up, a smirk; love: heart eyes; tired: heavy eyelids; sleep: asleep in bed); pose: ${POSES.join('|')} (walk: walking; sit: sitting on a chair; chest: hand on the heart; face: one hand wiping tears; cover: both hands over the face; head: both hands on the head, despair; phone: phone at the ear; hold: holding "hold": ${HOLDS.join('|')} (baby: a wrapped baby in the arms, for a mother, father or grandparent; in a "two" shot it is "who" that holds); arms: arms crossed; hips: hands on the hips, scolding; shrug: palms up, "what can I do"; pray: hands raised in munajat; clap: clapping; thumbs: thumbs up; hug: arms out to hug, use it in a "two" shot; run: running across the frame; lie: lying down, in a bed in ${BEDS.join(' / ')}, on the ground anywhere else (fallen, unconscious: with mood sleep the eyes are closed); away: turned away, we see the back of the head (ignoring someone, watching the TV); holdhand: "two" shots only, holding the other's hand, also beside someone who lies in bed); place: ${PLACES.join('|')}; frame: close (face, for emotion) | mid (waist up) | full. Optional "say": the words this person says, in a speech bubble (max ${L.say} characters, use it for the key lines of dialogue); "night": true for a dark night room; "tag": true shows their name over them (first appearance).`,
+    `  - {"kind":"two","who":"ma","with":"sumaiya","mood":"sad","withMood":"cry","pose":"chest","withPose":"face","place":"home","say":"কাঁদিস না মা","sayBy":"who"}: two people facing each other; "sayBy": who|with says the bubble line; "hold" is in the hands of who, "withHold" of with.`,
     objectsPrompt(),
     `  - {"kind":"chat","who":"lamiya","name":"লামিয়া","messages":[{"me":false,"text":"দোস্ত কাল রেজাল্ট"},{"me":true,"text":"ভয় লাগতেছে"}],"typing":"আমি টিকিনি"}: a WhatsApp-style phone chat with that person; 1-5 messages (max ${L.msg} characters each) appear one by one; "typing" (optional) is being typed in the box.`,
     '  - {"kind":"call","who":"lamiya","mood":"happy","night":true}: a video call on a laptop, that person on the screen.',
@@ -303,16 +356,17 @@ function dramaPrompt(language) {
     `  - {"kind":"results","header":"মেডিকেল ভর্তি পরীক্ষা ২০২৫","sub":"ফলাফল","rows":[{"name":"লামিয়া আক্তার","ok":true},{"name":"রাফি হাসান","ok":true}],"mark":0,"verdict":"তালিকায় নাম নেই","pass":false}: a result list on a phone (header max ${L.header}, 2-7 rows of names max ${L.row}, "mark" = index of the highlighted row, optional "verdict" stamped over it, pass true = green, false = red).`,
     `  - {"kind":"calendar","month":"অক্টোবর ২০২৫","marks":[4,5,6,7],"stamp":"মুভি"}: a wall calendar; the days in "marks" get a red stamp with that word (max ${L.stamp}).`,
     `  - {"kind":"score","title":"মডেল টেস্ট ০৮","score":"৬২","total":"১০০","from":"৮০"}: an exam paper with the mark circled in red; "from" (optional) shows the earlier mark crossed out.`,
-    `  - {"kind":"notebook","title":"নিজের হিসাবের খাতা","items":["জীব: কোষ বিভাজন","রসায়ন: জৈব যৌগ"],"ticks":2}: a notebook page written by hand; the first "ticks" items get a green tick.`,
+    `  - {"kind":"notebook","title":"নিজের হিসাবের খাতা","items":["জীব: কোষ বিভাজন","রসায়ন: জৈব যৌগ"],"ticks":2}: a notebook page written by hand; the first "ticks" items get a green tick (1-5 items, max ${L.item} characters each).`,
     '  - {"kind":"clock","time":"23:00","label":"পরীক্ষার আগের রাত"}: a wall clock (time as HH:MM latin digits, 24 h).',
     `  - {"kind":"split","who":"lamiya","with":"sumaiya","mood":"think","withMood":"sleep","label":"লামিয়া · রাত ৩টা","withLabel":"সুমাইয়া · ঘুমে","night":true}: two rooms side by side at the same moment (labels max ${L.label}): what each person is really doing.`,
     `  - {"kind":"text","text":"যতদিন না রেজাল্টের রাত এলো।"}: a dark full-screen line (max ${L.text}), for a time jump or a turn.`,
     '  On-screen text (names, marks, dates, messages) may use Bangla digits; the narration still writes numbers in words.',
+    '  THE PICTURE SHOWS WHAT THE VOICE SAYS at that moment: the place named (at the hospital: "hospital"), the people named (a friend, a doctor, a passer-by is IN the shot, not only talked about), what they do (ran: run; fell, unconscious: lie; turned his face away: away; took his hand: holdhand) and what is in their hands (the phone he is said to hold, for the right person). While a quoted line is spoken the speaker is on screen. Day or night follows the story.',
     '  Mix person shots with the screens: phones, papers, calendars and clocks show the story\'s evidence. Keep each person\'s look the same (it comes from the cast). A close frame with mood cry or shocked lands the emotional beats.',
   ].join('\n');
 }
 
 module.exports = {
   DRAMA_TYPES, isDramaMode, KINDS, SKINS, COLORS, OUTFITS, MOODS, POSES, HOLDS, PLACES, FRAMES, SHOT_KINDS, LIMIT,
-  SHOT, checkCast, checkDramaVisual, dramaPrompt, cueIndex,
+  SHOT, BEDS, checkCast, checkDramaVisual, dramaPrompt, cueIndex, quoteSpans,
 };

@@ -79,8 +79,8 @@ const Books = ({ x, y }) => (
   </g>
 );
 
-/** Wall, floor and furniture for one place. */
-export const Place = ({ name, W, H, night = false, t = 0 }) => {
+/** Wall, floor and furniture for one place. `bed`: false leaves the bedroom's own bed out, when the shot brings the one somebody lies in. */
+export const Place = ({ name, W, H, night = false, t = 0, bed = true }) => {
   if (lineLook()) return <LinePlace name={name} W={W} H={H} night={night} />;
   const floorY = H * 0.74;
   const cx = W / 2;
@@ -88,8 +88,8 @@ export const Place = ({ name, W, H, night = false, t = 0 }) => {
   // furniture sits at the edges: wide frames have room beside the people, tall frames above and behind them
   const left = portrait ? cx - W * 0.46 : cx - W * 0.44;
   const right = portrait ? cx + W * 0.46 : cx + W * 0.44;
-  const wall = { home: '#e9dcc0', bedroom: '#d8cfe6', study: '#cfd9e8', kitchen: '#efe2c6', classroom: '#e6e0c8', office: '#e3e6ea', shop: '#eadfca', plain: '#e2d8c6' }[name] || '#e2d8c6';
-  const floor = { classroom: '#b9ab8f', office: '#a7adb5', kitchen: '#c9b28f' }[name] || '#c99f72';
+  const wall = { home: '#e9dcc0', bedroom: '#d8cfe6', study: '#cfd9e8', kitchen: '#efe2c6', classroom: '#e6e0c8', office: '#e3e6ea', shop: '#eadfca', hospital: '#dcebe8', plain: '#e2d8c6' }[name] || '#e2d8c6';
+  const floor = { classroom: '#b9ab8f', office: '#a7adb5', kitchen: '#c9b28f', hospital: '#b9c6c6' }[name] || '#c99f72';
 
   if (name === 'street' || name === 'coaching' || name === 'village') {
     const sky = night ? '#1b2546' : '#bfe3f2';
@@ -158,10 +158,12 @@ export const Place = ({ name, W, H, night = false, t = 0 }) => {
           <Window x={left + 20} y={H * 0.2} w={240} h={280} night={night} />
           <Calendar x={right - 150} y={H * 0.26} />
           {/* the bed with its printed sheet */}
+          {bed ? <g>
           <rect x={right - 420} y={floorY - 160} width={480} height={190} rx={10} fill={WOOD} />
           <rect x={right - 410} y={floorY - 190} width={460} height={90} rx={14} fill="#b8324a" />
           {Array.from({ length: 6 }).map((_, i) => <circle key={i} cx={right - 380 + i * 76} cy={floorY - 146} r={14} fill="#f3c74e" opacity={0.85} />)}
           <rect x={right - 400} y={floorY - 230} width={140} height={50} rx={22} fill="#f6efe2" />
+          </g> : null}
         </g>
       ) : null}
       {name === 'study' ? (
@@ -203,6 +205,21 @@ export const Place = ({ name, W, H, night = false, t = 0 }) => {
           <rect x={right - 260} y={H * 0.24} width={200} height={140} fill="#ffffff" stroke="#c9ccd2" strokeWidth={4} />
           {[0, 1, 2].map((i) => <rect key={i} x={right - 240} y={H * 0.24 + 30 + i * 32} width={150 - i * 30} height={12} fill={['#3b7bd4', '#c9ccd2', '#c9ccd2'][i]} />)}
           <rect x={cx - W * 0.5} y={floorY - 40} width={W} height={30} fill="#7b8794" />
+        </g>
+      ) : null}
+      {name === 'hospital' ? (
+        <g>
+          <rect x={-W} y={floorY - H * 0.2} width={W * 3} height={H * 0.2} fill="#a9d0c8" />
+          <rect x={-W} y={floorY - H * 0.2 - 10} width={W * 3} height={10} fill="#7fb3a9" />
+          <Window x={right - 280} y={H * 0.22} w={240} h={260} night={night} />
+          {/* the ward's sign: a red cross */}
+          <rect x={left + 20} y={H * 0.24} width={150} height={150} rx={18} fill="#ffffff" stroke="#c9d6d4" strokeWidth={5} />
+          <path d={`M ${left + 80} ${H * 0.24 + 28} h 30 v 32 h 32 v 30 h -32 v 32 h -30 v -32 h -32 v -30 h 32 Z`} fill="#d9483c" />
+          {/* the saline stand */}
+          <path d={`M ${left + 40} ${floorY} L ${left + 40} ${floorY - 620} L ${left + 90} ${floorY - 620}`} fill="none" stroke="#8b9499" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+          <rect x={left + 62} y={floorY - 606} width={56} height={96} rx={14} fill="#eaf6fb" stroke="#8fb9c9" strokeWidth={4} />
+          <rect x={left + 66} y={floorY - 560} width={48} height={46} rx={10} fill="#a8d8ea" />
+          <path d={`M ${left + 90} ${floorY - 510} Q ${left + 96} ${floorY - 380} ${left + 170} ${floorY - 330}`} fill="none" stroke="#8fb9c9" strokeWidth={5} />
         </g>
       ) : null}
       {name === 'shop' ? (
