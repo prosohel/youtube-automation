@@ -146,7 +146,19 @@ const STAGE = {
   shorts: { width: 1080, height: 1920, top: 380, bottom: 600, tallTop: 260 },
 };
 
-function designPrompt({ dir, isShort, fps, sceneCount, language, thumbnail = null }) {
+/** Drama videos: the picture has to show what the voice says at that moment, with the cast the other scenes use. */
+const dramaDesignRules = (isShort) => `
+THIS IS A DRAMA. The rule above all others: at every moment the picture shows what the voice is saying at that moment: the same place, the same people, the same action, the right thing in the right hand.
+- "words" in the brief gives the frame each word is spoken on. Time every reveal to its word: nothing appears, ticks, opens or changes before the voice says it (at most 4 frames early). A label that says the outcome ("it did not unlock") waits for those words.
+- start is 0 here: scenes are hard cuts, so the place, the people or the device are already there on frame 0; only the details build up. Never an empty or near-empty first frame.
+- A scene with "mustShow" has a moment the stock shots cannot show: design those FIRST, exactly as described.
+- People scenes: the stock shots (the brief's "visual".shots: a = who, b = with, "at" = the word index the shot cuts in on) are right for talking and simple actions; leave them. Design one only when its action, contact or place is not what the stock shots draw. Then use the same cast: import { Person, PERSON_W, PERSON_H } from 'yt/drama/People' (props kind, skin, color, outfit, mood, pose, hold, talking, t, seed, flip, ink, copied from the shot's a / b; it draws in a 400 x 1000 box) and import { Place } from 'yt/drama/Places' (props name, W, H, night, t; a W x H world), so faces, clothes and rooms stay the same as in the other scenes. Someone lying down is seen from the side, the back on the surface and the face to the sky: import { PersonSide, BACK } from 'yt/drama/LieSide' (props kind, skin, color, outfit, mood, talking, t, seed, ink, pillow) inside transform="translate(x, surfaceY + BACK * s) scale(s) rotate(-90)" (head on the left, about 1000 x s long); never a front-view Person turned on its side. talking is true only during that person's own quoted words.
+- A phone, a card or a list inside a story scene still belongs to the story: show whose hand holds it or where it lies when the sentence says so. A fact shown earlier (what was written on the card) appears the same way later.
+- In a drama "full": true gives the component the WHOLE frame (${isShort ? '1080x1920' : '1920x1080'}, y from 0), not the stage above. Every scene with a place or people in it is full, its place filling the frame edge to edge like the stock shots. In a Place the floor begins at y = 0.74 x H: people stand, sit and lie ON it (feet between 0.76 and 0.82 x H), never in front of the wall above it. ${isShort ? 'The captions lie over y=1200 to y=1420: faces, hands and text stay above y=1180, feet and floor may be under them; keep the top 100 px free of text.' : 'The captions lie over the bottom 230 px: no faces, hands or text there.'}
+- Without "full": ${isShort ? 'two-line captions reach a little into the bottom of the stage: keep its lowest 120 px free of text and important parts.' : 'keep the lowest 60 px of the stage free of text.'} There is no headline card in a drama.
+`;
+
+function designPrompt({ dir, isShort, fps, sceneCount, language, thumbnail = null, drama = false }) {
   const st = isShort ? STAGE.shorts : STAGE.landscape;
   // the design folder is the agent's working directory: every path in the prompt is relative to it
   const owner = String(cfg.instructions || '').trim();
@@ -161,14 +173,14 @@ Read first, in this order:
 3. ref/remotion/shared.js (helpers: theme(), accentFor(i), headFont(), bodyFont(), pop(frame, fps, delay, damping), fitSize, estWidth, isVox(), isReel(), halftone, cardStyle), ref/remotion/library/Panel.jsx, and two or three files in ref/remotion/library/ as examples of the house style (for example Bars.jsx, Figures.jsx, Report.jsx).
 
 The contract for every component file (one scene per file, name it scene-<index>.jsx):
-- export default a React function component. Props: { scene, accent, isShort, start, frames, voiceFrames, fps }. scene is the brief entry; accent is this scene's accent colour; start (= ${6}) is the frame the visual should begin; frames is the scene length.
-- It is rendered inside the stage: full width, between y=${st.top} and y=${st.height - st.bottom} (height ${st.height - st.top - st.bottom}px), centred with flexbox. The headline card (top) and the captions (bottom) are drawn by the pipeline: do not draw them, do not repeat the narration as text. If a scene needs the whole frame, set "full": true in the manifest: then the stage runs from y=${st.tallTop} to y=${st.height - st.bottom} and the pipeline still draws the captions.
+- export default a React function component. Props: { scene, accent, isShort, start, frames, voiceFrames, fps }. scene is the brief entry; accent is this scene's accent colour; start (= ${drama ? 0 : 6}) is the frame the visual should begin; frames is the scene length.
+- It is rendered inside the stage: full width, between y=${st.top} and y=${st.height - st.bottom} (height ${st.height - st.top - st.bottom}px), centred with flexbox. The headline card (top) and the captions (bottom) are drawn by the pipeline: do not draw them, do not repeat the narration as text. ${drama ? 'With "full": true in the manifest the component gets the whole frame instead (see the drama rules below); the pipeline still draws the captions.' : `If a scene needs the whole frame, set "full": true in the manifest: then the stage runs from y=${st.tallTop} to y=${st.height - st.bottom} and the pipeline still draws the captions.`}
 - Every pixel is a pure function of useCurrentFrame() (frames since the scene began) and props. Use pop() for springs and interpolate() with clamping. Randomness only through random('key') from remotion. No timers, no Date, no Math.random, no CSS animation or transition, no fetch, no assets or staticFile (nothing is in the public folder for you), no emoji characters (draw icons as SVG or lucide-react), no network.
 - Imports allowed: react, remotion, @remotion/transitions, @remotion/lottie, @remotion/three, three, @react-three/fiber, lucide-react, @remotion/google-fonts/<Family>, and the helpers through the alias yt/ (for example import { theme, accentFor, pop, headFont, bodyFont, fitSize } from 'yt/shared'; import { Panel } from 'yt/library/Panel'). Nothing else; no relative paths outside the design folder.
 - Use the theme: theme().text, .bg, .surface, .muted, .dark, .accents, headFont()/bodyFont() for all text, and the scene's accent for the one thing that matters. Match the brief's theme family: a Vox theme is flat and stepped, a reel theme is big type and cuts, the decode theme is a printed report (ink, red, halftone), ledger is a paper notebook. On-screen text is ${language}; keep it to a few words; use fitSize for long labels. Bangla digits for numbers when the language is Bangla.
 - CPU budget: the renderer is software WebGL on 4 CPUs. No blur, no backdrop-filter, no large drop-shadows unless the theme is dark, at most one three.js scene in the whole video, SVG and CSS transforms for everything else. Keep each file under 300 lines.
 - Each component must look finished at any frame from start to frames: enter in the first ~20 frames, keep moving gently, never go blank.
-
+${drama ? dramaDesignRules(isShort) : ''}
 What to design (quality over quantity, at most ${Math.min(MAX_SCENES, sceneCount)} scenes, usually 4-7):
 - Pick the scenes whose sentence has a specific picture in it: a mechanism, a comparison, a place, a process, a before/after, a number with meaning, a metaphor. Design that picture: diagrams that build step by step, labelled parts, flows with moving dots, split screens, maps, timelines with a twist, device mock-ups, typographic reveals of the key word, silhouettes in a situation.
 - Skip scenes where the stock visual (see "visual" in the brief) already fits: hooks with an icon, plain lists, the subscribe scene. Vary the compositions across the video; never two similar scenes in a row.
@@ -180,9 +192,15 @@ ${thumbnail ? `The thumbnail (thumb.jsx, optional but worth it): the image peopl
 - still = true draws the finished image (the JPG). Otherwise it is the opening of the video: everything must have fully landed by frame \`landed\` (${32}) and then hold; animate with useCurrentFrame() only.
 - Honest and bold: strong contrast, one focal point, no tiny details, no emoji characters, no watermarks or logos.
 ` : ''}
-When done, write manifest.json:
+Write manifest.json right after your FIRST finished component and update it after every next one: when the time limit ends the pass, only the scenes listed in it are used. Its form:
 {"scenes": {"3": {"file": "scene-3.jsx", "full": false, "note": "one line on the idea"}, ...}${thumbnail ? ', "thumb": {"file": "thumb.jsx", "note": "one line"}' : ''}}
-Then re-read each file against the contract (imports, default export, no forbidden calls, text in ${language}, fits the stage) and fix what you find. Finish with one line: how many scenes you designed. Do not run anything.`;
+When all are written, re-read each file against the contract (imports, default export, no forbidden calls, text in ${language}, fits the stage) and fix what you find. Finish with one line: how many scenes you designed. Do not run anything.`;
+}
+
+/** The narration's words with the frame each is spoken on, when the voice gave word timings. */
+function wordFrames(s, fps) {
+  const words = String(s.narration || '').split(/\s+/).filter(Boolean);
+  return Array.isArray(s.wordTimes) && s.wordTimes.length === words.length ? words.map((w, i) => [w, Math.round(s.wordTimes[i] * fps)]) : undefined;
 }
 
 /**
@@ -200,6 +218,7 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
 
+  const drama = (scenes || []).some((s) => s.visual && s.visual.type === 'drama');
   const brief = {
     title: script.title,
     language: cfg.language,
@@ -217,7 +236,7 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
     scenes: scenes.map((s, i) => {
       const seconds = Number(s.duration) || 0;
       const frames = s.frames || (seconds ? Math.round(seconds * fps) + 15 : null);
-      return { index: i, narration: s.narration, headline: s.headline || '', seconds: seconds ? Number(seconds.toFixed(1)) : null, frames, visual: s.visual || null, broll: Boolean(s.broll) };
+      return { index: i, narration: s.narration, headline: s.headline || '', seconds: seconds ? Number(seconds.toFixed(1)) : null, frames, visual: s.visual || null, broll: Boolean(s.broll), ...(drama ? { mustShow: s.mustShow || undefined, words: wordFrames(s, fps) } : {}) };
     }),
   };
   fs.writeFileSync(path.join(dir, 'brief.json'), JSON.stringify(brief, null, 2));
@@ -229,7 +248,7 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
     if (fs.existsSync(from)) fs.cpSync(from, path.join(dir, 'ref', 'skills', sk), { recursive: true });
   }
 
-  const prompt = designPrompt({ dir, isShort, fps, sceneCount: scenes.length, language: cfg.language, thumbnail: brief.thumbnail });
+  const prompt = designPrompt({ dir, isShort, fps, sceneCount: scenes.length, language: cfg.language, thumbnail: brief.thumbnail, drama });
   const timeoutSec = Math.max(120, Math.round(cfg.designMinutes * 60));
   say(`Design: Claude is designing scenes (up to ${cfg.designMinutes} min)...`);
   const t0 = Date.now();

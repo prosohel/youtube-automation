@@ -252,9 +252,30 @@ module.exports = [
       d('drama-score', { kind: 'score', title: 'মডেল টেস্ট ০৮', score: '৬২', total: '১০০', from: '৮০' }),
       d('drama-notebook', { kind: 'notebook', title: 'নিজের হিসাবের খাতা', items: ['জীব: কোষ বিভাজন', 'রসায়ন: জৈব যৌগ', 'পদার্থ: তরঙ্গ'], ticks: 2 }),
       d('drama-clock', { kind: 'clock', time: '23:00', label: 'পরীক্ষার আগের রাত' }),
-      d('drama-split', { kind: 'split', who: 'lamiya', with: 'sumaiya', mood: 'think', withMood: 'sleep', pose: 'hold', label: 'লামিয়া · রাত ৩টা', withLabel: 'সুমাইয়া · ঘুমে', night: true }),
+      d('drama-split', { kind: 'split', who: 'lamiya', with: 'sumaiya', mood: 'think', withMood: 'sleep', pose: 'hold', hold: 'book', label: 'লামিয়া · রাত ৩টা', withLabel: 'সুমাইয়া · ঘুমে', night: true }),
       d('drama-call', { kind: 'call', who: 'lamiya', mood: 'happy', night: true }),
       d('drama-incoming', { kind: 'incoming', name: 'রিয়া (কোচিং)', status: 'কল করছে...' }),
+      // the picture shows what the voice says (src/dramaMatch.js): lying, running, holding a hand, turned away, a ward
+      ...(() => {
+        const people = [
+          { id: 'baba', kind: 'father', name: 'বাবা', skin: '2', color: 'white' },
+          { id: 'rafi', kind: 'boy', name: 'রাফি', skin: '2', color: 'blue' },
+          { id: 'pothik', kind: 'man', name: 'পথচারী', skin: '3', color: 'green', outfit: 'tshirt' },
+          { id: 'daktar', kind: 'woman', name: 'ডাক্তার', skin: '1', color: 'teal', outfit: 'doctor' },
+        ];
+        const m = (name, words, shot) => ({ name, cast: people, narration: words, visual: { type: 'drama', shots: [shot] } });
+        return [
+          m('match-fallen', 'রাস্তায় পড়ে আছেন এক বয়স্ক মানুষ, অজ্ঞান।', { kind: 'person', who: 'baba', mood: 'sleep', pose: 'lie', place: 'street', night: false }),
+          m('match-passerby', '"কেউ কি উনাকে চেনেন? কেউ কি চেনেন উনাকে? একটু দেখুন না ভাই"', { kind: 'two', who: 'baba', with: 'pothik', mood: 'sleep', withMood: 'shocked', pose: 'lie', withPose: 'wave', place: 'street', say: 'কেউ কি উনাকে চেনেন?', sayBy: 'with' }),
+          m('match-run', 'কথা শুনেই সে দৌড়ে বেরিয়ে গেল।', { kind: 'person', who: 'rafi', mood: 'scared', pose: 'run', place: 'street' }),
+          m('match-ward', 'হাসপাতালে বাবা ঘুমিয়ে আছেন।', { kind: 'two', who: 'baba', with: 'daktar', mood: 'sleep', pose: 'lie', withPose: 'hold', withHold: 'paper', place: 'hospital' }),
+          m('match-hand', '"ফালতু জিনিসটা তোর মায়ের ফোনেও চালু করিস, বুঝলি বাবা"', { kind: 'two', who: 'baba', with: 'rafi', mood: 'tired', withMood: 'cry', pose: 'lie', withPose: 'holdhand', place: 'hospital', night: true, say: 'ফালতু জিনিসটা তোর মায়ের ফোনেও চালু করিস' }),
+          m('match-hands', 'দুজন হাত ধরে দাঁড়িয়ে আছে।', { kind: 'two', who: 'baba', with: 'rafi', mood: 'happy', withMood: 'happy', pose: 'holdhand', place: 'home' }),
+          m('match-away', 'বাবা মুখ ফিরিয়ে টিভি দেখতে লাগলেন।', { kind: 'two', who: 'baba', with: 'rafi', pose: 'away', withMood: 'sad', withPose: 'hold', withHold: 'phone', place: 'home', night: true }),
+          m('match-call', '"আপনার বাবা রাস্তায় পড়ে গেছেন, তাড়াতাড়ি আসুন, দেরি করবেন না"', { kind: 'person', who: 'pothik', mood: 'worried', pose: 'phone', place: 'street', frame: 'full', tag: true, say: 'আপনার বাবা রাস্তায় পড়ে গেছেন, তাড়াতাড়ি আসুন' }),
+          m('match-seated', 'রাতে বাবা চোখ খুললেন।', { kind: 'person', who: 'baba', mood: 'tired', pose: 'sit', place: 'home', frame: 'close' }),
+        ];
+      })(),
       d('drama-text', { kind: 'text', text: 'যতদিন না রেজাল্টের রাত এলো।' }),
       // more poses, moods and outfits: a second cast, dressed explicitly
       ...(() => {

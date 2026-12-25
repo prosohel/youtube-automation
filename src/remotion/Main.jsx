@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   Easing,
+  Freeze,
   OffthreadVideo,
   Sequence,
   interpolate,
@@ -524,6 +525,17 @@ const SceneSfx = ({ scene, start, index, grid, transition, phoneStep }) => {
   return <>{out}</>;
 };
 
+/** A drama has no title card: it opens on its first picture, held still until the voice starts (never on an empty screen). */
+const DramaOpening = ({ scene, isShort }) => (
+  <AbsoluteFill style={{ background: theme().line ? theme().bg[0] : '#0e0e12' }}>
+    {scene && scene.visual && DRAMA_RENDERED.includes(scene.visual.type) ? (
+      <Freeze frame={0}>
+        <SceneVisual visual={scene.visual} accent={accentFor(0)} isShort={isShort} voiceFrames={scene.voiceFrames || scene.frames} frames={scene.frames} narration={scene.narration} wordFrames={scene.wordFrames} custom={scene.custom ?? null} scene={scene} />
+      </Freeze>
+    ) : null}
+  </AbsoluteFill>
+);
+
 export const Main = (props) => {
   const { title, kicker, brandLabel, sourceLabel, extraLabel, subscribeText, scenes, isShort, sfx, music, thumb, beat, musicVolume = 0.12 } = props;
   // The video opens with its thumbnail (TikTok's cover frame) unless it was switched off for this brand.
@@ -537,7 +549,7 @@ export const Main = (props) => {
     <AbsoluteFill style={{ background: T.bg[0] }}>
       <TransitionSeries>
         <TransitionSeries.Sequence durationInFrames={t.introFrames + OVERLAP}>
-          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isDrama() ? <AbsoluteFill style={{ background: T.line ? T.bg[0] : '#0e0e12' }} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
+          {thumbIntro ? <ThumbCard thumb={thumb} isShort={isShort} /> : isDrama() ? <DramaOpening scene={scenes[0]} isShort={isShort} /> : isReel() ? <ReelIntro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} /> : <Intro title={title} kicker={kicker} brandLabel={brandLabel} isShort={isShort} />}
         </TransitionSeries.Sequence>
         {scenes.map((s, i) => (
           <React.Fragment key={i}>

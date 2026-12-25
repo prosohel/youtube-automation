@@ -314,7 +314,7 @@ export const NotebookScreen = ({ s, W, H, lf, dur }) => {
                   const p = ease(lf, each * (i + 1), 6);
                   const tick = i < s.ticks ? clamp01((lf - each * (i + 1) - 6) / 5) : 0;
                   return (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 18, height: h * 0.07 * 1.6, fontFamily: bodyFont(), fontSize: fs, color: '#203a6b', opacity: p }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 18, height: h * 0.07 * 1.6, fontFamily: bodyFont(), fontSize: fs * Math.min(1, 25 / [...it].length), lineHeight: 1.15, color: '#203a6b', opacity: p }}>
                       <span>{toBN(i + 1)}.</span>
                       <span style={{ flex: 1 }}>{it}</span>
                       {tick > 0 ? (

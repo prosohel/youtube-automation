@@ -1,7 +1,7 @@
 import React from 'react';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { icons } from 'lucide-react';
-import { accentFor, bodyFont, cardStyle, headFont, isReel, isVox, parseStat, pop, theme } from './shared';
+import { accentFor, bodyFont, cardStyle, headFont, isDrama, isReel, isVox, parseStat, pop, theme } from './shared';
 import { OVERLAP } from './timeline';
 import { VoxVisual } from './Vox';
 import { LibraryVisual, LIBRARY_RENDERED } from './library';
@@ -21,16 +21,17 @@ const START = VISUAL_START;
 
 /**
  * Area between the headline and the captions where the visual lives. `tall`: a scene without a headline card,
- * so the stage starts just under the scene badge (and the news ticker) instead.
+ * so the stage starts just under the scene badge (and the news ticker) instead. `whole`: the full frame, for a bespoke
+ * drama scene with a place in it (a street cut off above the captions would show as a strip).
  */
-const Stage = ({ isShort, tall = false, children }) => (
+const Stage = ({ isShort, tall = false, whole = false, children }) => (
   <div
     style={{
       position: 'absolute',
       left: 0,
       right: 0,
-      top: tall ? (isShort ? 260 : 90) : isShort ? 380 : 150,
-      bottom: isShort ? 600 : 250,
+      top: whole ? 0 : tall ? (isShort ? 260 : 90) : isShort ? 380 : 150,
+      bottom: whole ? 0 : isShort ? 600 : 250,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -288,8 +289,8 @@ export const SceneVisual = ({ visual, accent, isShort, voiceFrames, frames, narr
   const Bespoke = entry.Component;
   return (
     <Guard name={`scene ${custom}`} fallback={stock}>
-      <Stage isShort={isShort} tall={Boolean(entry.full)}>
-        <Bespoke scene={scene} accent={accent} isShort={isShort} start={START} frames={frames} voiceFrames={voiceFrames} fps={useVideoConfig().fps} />
+      <Stage isShort={isShort} tall={Boolean(entry.full)} whole={Boolean(entry.full) && isDrama()}>
+        <Bespoke scene={scene} accent={accent} isShort={isShort} start={isDrama() ? 0 : START} frames={frames} voiceFrames={voiceFrames} fps={useVideoConfig().fps} />
       </Stage>
     </Guard>
   );

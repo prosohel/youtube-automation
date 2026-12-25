@@ -260,6 +260,7 @@ export const LinePlace = ({ name, W, H, night = false }) => {
     coaching: at(W / 2, portrait ? H * 0.16 : H * 0.1, board(portrait ? 800 : 1200, 300)),
     office: <>{at(L + 180 * u, top - 20 * u, board(330, 220), S)}{at(R - 60 * u, floor, plant, 1.3)}</>,
     shop: <>{at(L + 130 * u, floor, stall, S)}{at(R - 120 * u, top + 90 * u, shelf, S)}</>,
+    hospital: <>{at(R - 130 * u, top, window_, S)}{at(L + 130 * u, top, <><rect x={-80} y={0} width={160} height={160} rx={18} fill={pale} {...l} /><path d="M -18 28 H 18 V 62 H 52 V 98 H 18 V 132 H -18 V 98 H -52 V 62 H -18 Z" fill={a} {...l} /></>)}</>,
     street: <>{at(L + 40 * u, floor, tower(620, pale))}{at(R - 40 * u, floor, tower(480, c))}{at(R - 250 * u, floor, tree, 0.8)}</>,
     village: <>{at(L + 150 * u, floor, hut, S)}{at(R - 90 * u, floor, tree, 1.15)}</>,
   }[name];
