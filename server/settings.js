@@ -92,7 +92,7 @@ const SETTINGS_SCHEMA = [
     optionLabels: { library: 'Library (built-in graphics)', instant: 'Instant (Claude designs each video)' },
     optionHints: {
       library: 'Claude picks every scene\'s graphic from the built-in library. Fast and predictable.',
-      instant: 'After the script, Claude Code designs bespoke animated scenes for this video with the repo\'s skills. Slower (minutes per video); any scene that fails falls back to the library. Needs the Claude Code script writer.',
+      instant: 'After the script, Claude Code designs bespoke animated scenes for this video with the repo\'s skills. Slower (minutes per video); any scene that fails falls back to the library. Works with a Claude Code token or an API key (billed per video).',
     },
   },
   { key: 'DESIGN_MINUTES', scope: 'brand', cfg: 'designMinutes', group: 'visuals', type: 'number', default: 12, label: 'Design time limit (min)', hint: 'Instant mode: how long Claude may spend designing one video.' },

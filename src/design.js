@@ -209,11 +209,6 @@ function wordFrames(s, fps) {
  */
 async function designScenes({ script, scenes, theme, workDir, thumbnail = null, isShort = cfg.format === 'shorts', fps = cfg.fps, say = log }) {
   const { runAgent } = require('./llm');
-  if (cfg.llmProvider === 'api') {
-    // The design pass runs Claude Code with tools; the API provider cannot. Say so once and skip the whole pass.
-    say('Design pass skipped: DESIGN_MODE=instant needs LLM_PROVIDER=claude-code (this worker uses the API); using the library visuals');
-    return null;
-  }
   const dir = path.join(workDir, DESIGN_DIR);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -253,9 +248,12 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
   say(`Design: Claude is designing scenes (up to ${cfg.designMinutes} min)...`);
   const t0 = Date.now();
   let summary = '';
+  let costUsd = null; // reported by Claude Code: billed on an API key, only an estimate at API prices on a Claude plan
+  const billedTo = cfg.llmProvider === 'api' ? 'api-key' : 'claude-plan';
   try {
     const res = await runAgent({ prompt, cwd: dir, timeoutSec, maxTurns: 120 });
     summary = res.text || '';
+    costUsd = res.costUsd;
   } catch (e) {
     say(`Design pass failed (${e.message}); using the library visuals`);
     // Nothing was written (the CLI could not start, say): no "rejected scene" noise. A timeout that left a manifest is still read.
@@ -265,11 +263,11 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
   const ok = Object.keys(design.scenes);
   const bad = design.report.filter((r) => !r.ok);
   for (const r of bad) say(`Design: ${r.thumb ? 'thumbnail' : `scene ${r.scene !== undefined ? r.scene + 1 : '?'}`} ${r.file || ''} rejected: ${(r.problems || [r.problem]).join('; ')}`);
-  fs.writeFileSync(path.join(dir, 'design-report.json'), JSON.stringify({ summary, seconds: Math.round((Date.now() - t0) / 1000), report: design.report }, null, 2));
-  say(`Design: ${ok.length} bespoke scene${ok.length === 1 ? '' : 's'}${design.thumb ? ' and the thumbnail' : ''} accepted${bad.length ? `, ${bad.length} rejected` : ''} in ${Math.round((Date.now() - t0) / 1000)}s`);
+  fs.writeFileSync(path.join(dir, 'design-report.json'), JSON.stringify({ summary, costUsd, billedTo, seconds: Math.round((Date.now() - t0) / 1000), report: design.report }, null, 2));
+  say(`Design: ${ok.length} bespoke scene${ok.length === 1 ? '' : 's'}${design.thumb ? ' and the thumbnail' : ''} accepted${bad.length ? `, ${bad.length} rejected` : ''} in ${Math.round((Date.now() - t0) / 1000)}s${costUsd ? `, $${costUsd.toFixed(2)} (${billedTo})` : ''}`);
   if (!ok.length && !design.thumb) return null;
   const index = writeIndex(dir, design.scenes, design.thumb);
-  return { dir, index, scenes: design.scenes, thumb: design.thumb, report: design.report };
+  return { dir, index, scenes: design.scenes, thumb: design.thumb, costUsd, billedTo, report: design.report };
 }
 
 module.exports = { designScenes, designPrompt, readDesign, lintSource, compileError, writeIndex, withCustomScenes, DESIGN_DIR, MAX_SCENES, IMPORT_OK };

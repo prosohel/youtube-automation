@@ -140,13 +140,25 @@ async function viaApi({ prompt, schema, name, description, maxTokens, images = [
 /* ---------- Claude Code headless with tools: the design pass ---------- */
 
 /**
+ * Environment for the design agent. LLM_PROVIDER=claude-code: the Claude plan (claudeEnv). LLM_PROVIDER=api: the
+ * paid API key and no plan token, so the run is billed to the key and never to a personal plan.
+ */
+function agentEnv(base = process.env) {
+  const env = claudeEnv(base);
+  if (cfg.llmProvider !== 'api') return env;
+  if (!cfg.anthropicKey) throw new Error('LLM_PROVIDER=api but ANTHROPIC_API_KEY is not set');
+  delete env.CLAUDE_CODE_OAUTH_TOKEN;
+  env.ANTHROPIC_API_KEY = cfg.anthropicKey;
+  return env;
+}
+
+/**
  * Run Claude Code as an agent confined to cwd: Read/Glob/Grep/Write work only inside that folder (path-pattern
  * permission rules are not honoured by this CLI build, so the folder itself is the sandbox: put copies of what it
  * may read in there). No MCP servers, no Bash, no network tools. Resolves { text, costUsd, turns, seconds }.
  */
-function runAgent({ prompt, cwd, timeoutSec = 600, maxTurns = 100, tools = ['Read', 'Glob', 'Grep', 'Write'] }) {
-  if (cfg.llmProvider === 'api') return Promise.reject(new Error('DESIGN_MODE=instant needs LLM_PROVIDER=claude-code (the design pass runs Claude Code with tools)'));
-  const env = claudeEnv();
+async function runAgent({ prompt, cwd, timeoutSec = 600, maxTurns = 100, tools = ['Read', 'Glob', 'Grep', 'Write'] }) {
+  const env = agentEnv();
   const args = [
     '-p',
     '--output-format', 'json',
@@ -192,4 +204,4 @@ function runAgent({ prompt, cwd, timeoutSec = 600, maxTurns = 100, tools = ['Rea
   });
 }
 
-module.exports = { askJson, claudeEnv, runAgent };
+module.exports = { askJson, claudeEnv, agentEnv, runAgent };

@@ -46,3 +46,21 @@ test('claude CLI env carries the oauth token and drops API keys', () => {
   assert.equal(env.ANTHROPIC_API_KEY, undefined);
   assert.equal(env.PATH, 'p');
 });
+
+test('the design agent uses exactly one credential: the plan token or the API key', () => {
+  const { agentEnv } = require('../src/llm');
+  const before = { llmProvider: cfg.llmProvider, anthropicKey: cfg.anthropicKey, claudeOauthToken: cfg.claudeOauthToken };
+  const base = { ANTHROPIC_API_KEY: 'stale', CLAUDE_CODE_OAUTH_TOKEN: 'stale' };
+  try {
+    cfg.applySettings({ claudeOauthToken: 'tok', anthropicKey: 'key', llmProvider: 'claude-code' });
+    let env = agentEnv(base);
+    assert.deepEqual([env.CLAUDE_CODE_OAUTH_TOKEN, env.ANTHROPIC_API_KEY], ['tok', undefined]);
+    cfg.applySettings({ llmProvider: 'api' });
+    env = agentEnv(base);
+    assert.deepEqual([env.CLAUDE_CODE_OAUTH_TOKEN, env.ANTHROPIC_API_KEY], [undefined, 'key']);
+    cfg.applySettings({ anthropicKey: '' });
+    assert.throws(() => agentEnv(base), /ANTHROPIC_API_KEY is not set/); // never falls back to the plan
+  } finally {
+    cfg.applySettings(before);
+  }
+});
