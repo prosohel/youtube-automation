@@ -8,6 +8,7 @@ import { LibraryVisual, LIBRARY_RENDERED } from './library';
 import { EXAM_FULL_CARD, EXAM_RENDERED, ExamVisual } from './exam';
 import { STORY_RENDERED, StoryVisual } from './Cast';
 import { DRAMA_RENDERED, DramaVisual } from './drama';
+import { PremiseNote } from './drama/WhatIfShots';
 import { PHONE_RENDERED, PhoneVisual } from './phone';
 import { DEV_RENDERED, DevVisual } from './dev';
 import { ReelVisual } from './Reel';
@@ -282,7 +283,14 @@ const CompareVisual = ({ left, right, isShort }) => {
  * Picks the visual for a scene from the script's `visual` object; always falls back to an icon.
  * voiceFrames, frames and narration time the exam scenes (the countdown, the solution lines).
  */
-export const SceneVisual = ({ visual, accent, isShort, voiceFrames, frames, narration, wordFrames, custom = null, scene = null }) => {
+export const SceneVisual = (props) => {
+  const { visual } = props;
+  const picture = <PlainVisual {...props} />;
+  // the "imagined situation" sign of a what-if film lies over the picture, stock or bespoke
+  return visual && visual.note ? <>{picture}<PremiseNote text={visual.note} /></> : picture;
+};
+
+const PlainVisual = ({ visual, accent, isShort, voiceFrames, frames, narration, wordFrames, custom = null, scene = null }) => {
   const stock = <StockVisual visual={visual} accent={accent} isShort={isShort} voiceFrames={voiceFrames} frames={frames} narration={narration} wordFrames={wordFrames} />;
   const entry = custom !== null && custom !== undefined ? CUSTOM[String(custom)] : null;
   if (!entry || !entry.Component) return stock;

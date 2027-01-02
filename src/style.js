@@ -59,11 +59,11 @@ const MODE_FAMILIES = ['drama'];
 const LINE_THEMES = THEME_IDS.filter((id) => THEMES[id].line);
 
 /**
- * The theme a script mode always uses (story: vox-story, drama: drama-bd), or undefined. A maths story wears one of the
+ * The theme a script mode always uses (story: vox-story, drama: drama-bd, whatif: paper-whatif), or undefined. A maths story wears one of the
  * line-art looks: the one picked as THEME, else the one unused for longest.
  */
 function modeTheme(mode) {
-  if (mode !== 'mathstory') return { story: 'vox-story', drama: 'drama-bd' }[mode];
+  if (mode !== 'mathstory') return { story: 'vox-story', drama: 'drama-bd', whatif: 'paper-whatif' }[mode];
   if (LINE_THEMES.includes(cfg.theme)) return cfg.theme;
   const used = recentThemes(50);
   return [...LINE_THEMES].sort((a, b) => used.lastIndexOf(a) - used.lastIndexOf(b))[0];

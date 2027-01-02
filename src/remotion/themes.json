@@ -1233,5 +1233,62 @@
     "line": {
       "mode": "color"
     }
+  },
+  "paper-whatif": {
+    "label": "What if: Paper cut",
+    "mood": "what-if mode only: science stories in layered cut paper, from space to the sea floor",
+    "family": "drama",
+    "cast": "desi",
+    "dark": true,
+    "bg": [
+      "#101F33",
+      "#0B1626"
+    ],
+    "surface": "#F6EBD3",
+    "text": "#F6EBD3",
+    "muted": "rgba(246,235,211,0.65)",
+    "onAccent": "#101F33",
+    "accents": [
+      "#F7C948",
+      "#D9483C",
+      "#7DB56C",
+      "#4FA3C7"
+    ],
+    "fixedAccents": true,
+    "track": "rgba(255,255,255,0.14)",
+    "captionBg": "rgba(16,31,51,0.86)",
+    "captionText": "#ffffff",
+    "highlight": "#F7C948",
+    "shadow": "0 10px 30px rgba(0,0,0,0.35)",
+    "headingFont": "BalooDa2",
+    "headingWeight": "800",
+    "bodyFont": "BalooDa2",
+    "bodyWeight": "700",
+    "bgStyles": [
+      "plain"
+    ],
+    "card": "flat",
+    "radius": 14,
+    "caption": "subtitle",
+    "headline": "none",
+    "badge": false,
+    "transitions": [
+      "cut"
+    ],
+    "motion": "snappy",
+    "particles": false,
+    "leaks": false,
+    "leakHue": 0,
+    "glitch": false,
+    "overlays": [
+      "watermark"
+    ],
+    "thumbIntro": false,
+    "chapter": {
+      "number": "#101F33",
+      "title": "#F6EBD3",
+      "book": "#2a1f2e",
+      "dark": "#0B1626"
+    }
   }
 }

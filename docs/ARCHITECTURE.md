@@ -65,6 +65,23 @@ the worker is back. Real errors retry twice, ten minutes apart.
 
 ## Guides
 
+### What-if films (`SCRIPT_MODE=whatif`)
+
+"যদি এমন হতো?" science Shorts that Claude makes on its own: topic, script, people, scenes, drawings and fact check.
+Everything special to the mode is in [src/whatIf.js](../src/whatIf.js); the rest is the drama's machinery.
+
+- **Topic:** `topicRules()` (what works, what to avoid, a bank of 30 topics; published ones are never repeated).
+- **Script:** `whatIfRules()`. The sign-off uses the brand's name.
+- **Fact check:** `factProblems()`. Through Claude Code the reviewer searches the web; on an API key it answers from
+  what it knows. A script that is still wrong after two rewrites fails its stage, so it is never made.
+- **Shots:** `world` (space to sea floor, faces on the sun and planets), `big` (a giant number or word), `timer`, `ask`,
+  drawn by [src/remotion/drama/WhatIfShots.jsx](../src/remotion/drama/WhatIfShots.jsx) in the `paper-whatif` theme.
+- **Pictures:** a world shot's `hero` is drawn for the video as checked SVG shapes (`drawHeroes()`, part of `DRAMA_ASSETS`).
+- An imagined premise gets the "কাল্পনিক পরিস্থিতি" sign on the first scene.
+
+A good brand setup: Bangla, shorts, 0.8 minutes, a science niche. See the shots with
+`npm run render:gallery -- --themes=paper-whatif --formats=shorts --only=whatif-sun,whatif-hero,whatif-big,whatif-timer,whatif-ask`.
+
 ### Add a platform
 
 Use [server/publishers/instagram.js](../server/publishers/instagram.js) as the model. It is the shortest one

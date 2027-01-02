@@ -158,7 +158,7 @@ THIS IS A DRAMA. The rule above all others: at every moment the picture shows wh
 - Without "full": ${isShort ? 'two-line captions reach a little into the bottom of the stage: keep its lowest 120 px free of text and important parts.' : 'keep the lowest 60 px of the stage free of text.'} There is no headline card in a drama.
 `;
 
-function designPrompt({ dir, isShort, fps, sceneCount, language, thumbnail = null, drama = false }) {
+function designPrompt({ dir, isShort, fps, sceneCount, language, thumbnail = null, drama = false, whatIf = false }) {
   const st = isShort ? STAGE.shorts : STAGE.landscape;
   // the design folder is the agent's working directory: every path in the prompt is relative to it
   const owner = String(cfg.instructions || '').trim();
@@ -180,7 +180,7 @@ The contract for every component file (one scene per file, name it scene-<index>
 - Use the theme: theme().text, .bg, .surface, .muted, .dark, .accents, headFont()/bodyFont() for all text, and the scene's accent for the one thing that matters. Match the brief's theme family: a Vox theme is flat and stepped, a reel theme is big type and cuts, the decode theme is a printed report (ink, red, halftone), ledger is a paper notebook. On-screen text is ${language}; keep it to a few words; use fitSize for long labels. Bangla digits for numbers when the language is Bangla.
 - CPU budget: the renderer is software WebGL on 4 CPUs. No blur, no backdrop-filter, no large drop-shadows unless the theme is dark, at most one three.js scene in the whole video, SVG and CSS transforms for everything else. Keep each file under 300 lines.
 - Each component must look finished at any frame from start to frames: enter in the first ~20 frames, keep moving gently, never go blank.
-${drama ? dramaDesignRules(isShort) : ''}
+${drama ? dramaDesignRules(isShort) : ''}${whatIf ? require('./whatIf').designRules(isShort) : ''}
 What to design (quality over quantity, at most ${Math.min(MAX_SCENES, sceneCount)} scenes, usually 4-7):
 - Pick the scenes whose sentence has a specific picture in it: a mechanism, a comparison, a place, a process, a before/after, a number with meaning, a metaphor. Design that picture: diagrams that build step by step, labelled parts, flows with moving dots, split screens, maps, timelines with a twist, device mock-ups, typographic reveals of the key word, silhouettes in a situation.
 - Skip scenes where the stock visual (see "visual" in the brief) already fits: hooks with an icon, plain lists, the subscribe scene. Vary the compositions across the video; never two similar scenes in a row.
@@ -243,7 +243,7 @@ async function designScenes({ script, scenes, theme, workDir, thumbnail = null, 
     if (fs.existsSync(from)) fs.cpSync(from, path.join(dir, 'ref', 'skills', sk), { recursive: true });
   }
 
-  const prompt = designPrompt({ dir, isShort, fps, sceneCount: scenes.length, language: cfg.language, thumbnail: brief.thumbnail, drama });
+  const prompt = designPrompt({ dir, isShort, fps, sceneCount: scenes.length, language: cfg.language, thumbnail: brief.thumbnail, drama, whatIf: theme.id === 'paper-whatif' });
   const timeoutSec = Math.max(120, Math.round(cfg.designMinutes * 60));
   say(`Design: Claude is designing scenes (up to ${cfg.designMinutes} min)...`);
   const t0 = Date.now();

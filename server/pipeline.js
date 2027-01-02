@@ -158,7 +158,7 @@ async function runVideoJob(videoId, { redis, deps = realDeps(), log = () => {}, 
     // Drama: a second call draws scenery and props for this story; it never fails the video (src/dramaAssets.js).
     if (require('../src/dramaVisuals').isDramaMode(cfg.scriptMode) && cfg.dramaAssets && !questionVideo && !tutorial) script = await require('../src/dramaAssets').withAssets(script);
     // Director pass: idea and essay videos only (story and drama have their own motion, exam and tutorial cards their own pacing).
-    if (cfg.directorPass && deps.directScript && !questionVideo && !tutorial && !['story', 'drama', 'mathstory'].includes(cfg.scriptMode)) script = await deps.directScript(script, cfg);
+    if (cfg.directorPass && deps.directScript && !questionVideo && !tutorial && !['story', 'drama', 'mathstory', 'whatif'].includes(cfg.scriptMode)) script = await deps.directScript(script, cfg);
     if (tutorial && !script.scenes.some((s) => s.visual && s.visual.type === 'phone')) throw new Error('No step could be drawn from the screenshots: check they show the steps, then Retry');
     // Story, drama and maths-story videos always wear their own theme (the CLI does the same in src/index.js); a tutorial never does.
     const modeTheme = require('../src/style').modeTheme(cfg.scriptMode);

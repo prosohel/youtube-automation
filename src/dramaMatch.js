@@ -9,6 +9,9 @@
 
 const { checkCast, checkDramaVisual, dramaPrompt } = require('./dramaVisuals');
 const { MATH_KINDS } = require('./mathStory');
+const { whatIfShots, addsNumbers } = require('./whatIf');
+
+const isWhatIf = () => require('./config').scriptMode === 'whatif';
 
 const log = (...a) => require('./util').log(...a);
 const ROUNDS = 2; // the second one looks at the rewritten scenes
@@ -77,7 +80,7 @@ Return ONLY the scenes that are wrong: scene, problem (one sentence), and "shots
 "mustShow": only when the format below cannot show the moment at all (a rescue on a stretcher, a crowd, a wall falling): describe in one or two English sentences the exact picture that is needed; still give the closest shots.
 
 THE SHOT FORMAT:
-${dramaPrompt(language)}`;
+${dramaPrompt(language)}${isWhatIf() ? `\n${whatIfShots()}\nThis is a what-if science film, not a family drama: keep its world, big, timer and ask shots wherever they fit the words, and use a world shot rather than a room for anything in the sky, the sea, space or a changed world.` : ''}`;
 }
 
 /** Puts one answer in its scene. Returns true when the scene changed. */
@@ -96,7 +99,10 @@ function applyFix(script, cast, fix) {
   if (!known) return changed;
   // the sums of a maths story were checked: its maths shots are never rewritten
   if (scene.visual.shots.some((s) => MATH_KINDS.includes(s.kind)) || fix.shots.some((s) => MATH_KINDS.includes(s.kind))) return changed;
+  // the facts of a what-if film were checked too: a rewrite never brings a number of its own
+  if (isWhatIf() && addsNumbers(scene.visual.shots, fix.shots)) return changed;
   const next = checkDramaVisual({ type: 'drama', shots: fix.shots }, { cast, narration: scene.narration });
+  if (next && scene.visual.note) next.note = scene.visual.note;
   if (!next || next.shots.length < Math.min(fix.shots.length, 2)) return changed; // most of it was not usable
   if (JSON.stringify(next) === JSON.stringify(scene.visual)) return changed;
   scene.visual = next;

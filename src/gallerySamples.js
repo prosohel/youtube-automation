@@ -376,6 +376,27 @@ module.exports = [
       m('math-road', { kind: 'figure', shape: 'road', title: 'কত সময় লাগবে?', sides: ['ঢাকা', 'কুমিল্লা', '১০০ কিমি'], answer: '২ ঘণ্টা' }),
     ];
   })(),
+  // The what-if shots (src/whatIf.js), for the paper-whatif theme.
+  ...(() => {
+    const cast = [{ id: 'apni', kind: 'man', name: 'আপনি', skin: '2', color: 'teal' }];
+    const shark = '<path d="M20 230 Q90 130 230 140 Q330 145 385 215 Q330 290 220 300 Q100 300 20 230 Z" fill="#4F7186" stroke="#101F33"/><path d="M60 245 Q200 300 370 228 Q320 290 220 298 Q110 296 60 245 Z" fill="#DCEFF2"/><path d="M180 145 L215 60 L250 142 Z" fill="#3B5A6E" stroke="#101F33"/><path d="M30 230 L0 150 L70 205 Z" fill="#3B5A6E" stroke="#101F33"/><path d="M385 215 L300 232 L370 250 Z" fill="#5E120C" stroke="#101F33"/><circle cx="318" cy="190" r="9" fill="#101F33"/>';
+    const w = (name, shot, note) => ({ name, cast, narration: 'এই মুহূর্তে সূর্যটা নিভে গেছে আপনি জানেন না', visual: { type: 'drama', shots: [shot], ...(note ? { note } : {}) } });
+    return [
+      w('whatif-sun', { kind: 'world', place: 'space', bodies: [{ name: 'sun', size: 'huge', face: 'smile', off: true }] }, 'কাল্পনিক পরিস্থিতি'),
+      w('whatif-hero', { kind: 'world', place: 'deepsea', hero: { name: 'megalodon shark', at: 'right', size: 'huge', move: 'near', tree: shark }, who: 'apni', mood: 'scared', pose: 'head', label: 'বঙ্গোপসাগর' }),
+      w('whatif-ice', { kind: 'world', place: 'ice', effect: 'snow', bodies: [{ name: 'moon', at: 'right', size: 'medium', face: 'sad' }], who: 'apni', mood: 'worried', pose: 'arms', label: '১ সপ্তাহ পর' }),
+      w('whatif-planets', { kind: 'world', place: 'space', bodies: [{ name: 'earth', at: 'left', size: 'medium', face: 'shocked' }, { name: 'blackhole', at: 'right', size: 'medium' }] }),
+      w('whatif-jupiter', { kind: 'world', place: 'space', bodies: [{ name: 'jupiter', size: 'large', face: 'smile' }], who: 'apni', mood: 'shocked', pose: 'cover' }),
+      w('whatif-village', { kind: 'world', place: 'village', bodies: [{ name: 'sun', at: 'left', size: 'medium', face: 'smile' }], who: 'apni', mood: 'happy', pose: 'wave' }),
+      w('whatif-city', { kind: 'world', place: 'city', effect: 'dust', who: 'apni', mood: 'shocked', pose: 'point' }),
+      w('whatif-lava', { kind: 'world', place: 'lava', effect: 'embers', bodies: [{ name: 'saturn', at: 'right', size: 'small' }] }),
+      w('whatif-sea', { kind: 'world', place: 'sea', bodies: [{ name: 'mars', at: 'left', size: 'small', face: 'none' }, { name: 'venus', at: 'right', size: 'small', face: 'sad' }], effect: 'rain' }),
+      w('whatif-big', { kind: 'big', value: '−৭৩°', label: 'ভূপৃষ্ঠের গড় তাপমাত্রা', tone: 'cold' }),
+      w('whatif-words', { kind: 'big', value: 'সব শেষ?', tone: 'dark' }),
+      w('whatif-timer', { kind: 'timer', seconds: 500, label: 'শেষ আলো পৌঁছাবে', tone: 'hot' }),
+      w('whatif-ask', { kind: 'ask', text: 'কাকে ফোন করবেন?', items: ['মা', 'বন্ধু', '???'], tone: 'gold' }),
+    ];
+  })(),
   // Phone tutorial steps (src/phoneVisuals.js): a redrawn app screen and the one action on it.
   ...(() => {
     const privacy = {

@@ -8,10 +8,11 @@
 // back to a plain shot of the main person.
 
 const { MATH_KINDS, MATH_SHOT } = require('./mathStory');
+const { WHATIF_KINDS, WHATIF_SHOT, LIMIT: WHATIF_LIMIT } = require('./whatIf');
 
 const DRAMA_TYPES = ['drama'];
-/** The script modes told with drama shots: the drama itself and the maths story (src/mathStory.js). */
-const isDramaMode = (mode) => mode === 'drama' || mode === 'mathstory';
+/** The script modes told with drama shots: the drama itself, the maths story (src/mathStory.js) and the what-if film (src/whatIf.js). */
+const isDramaMode = (mode) => mode === 'drama' || mode === 'mathstory' || mode === 'whatif';
 
 // The Bangladeshi cast (src/remotion/drama/People.jsx draws each kind).
 const KINDS = ['girl', 'boy', 'woman', 'man', 'mother', 'father', 'grandma', 'grandpa', 'hijabi', 'littleboy', 'littlegirl', 'baby'];
@@ -26,7 +27,7 @@ const BEDS = ['bedroom', 'hospital', 'home']; // places where a lying person is 
 const HOLDS = ['phone', 'book', 'paper', 'tiffin', 'baby'];
 const PLACES = ['home', 'bedroom', 'study', 'kitchen', 'classroom', 'coaching', 'street', 'village', 'office', 'shop', 'hospital', 'plain'];
 const FRAMES = ['close', 'mid', 'full'];
-const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text']; // and the maths shots of src/mathStory.js
+const SHOT_KINDS = ['person', 'two', 'chat', 'call', 'incoming', 'results', 'calendar', 'score', 'notebook', 'clock', 'split', 'text']; // and the maths shots of src/mathStory.js, the what-if shots of src/whatIf.js
 
 const LIMIT = {
   name: 14, say: 44, header: 30, sub: 34, msg: 40, row: 18, stamp: 10, month: 18, title: 24, score: 4, item: 36,
@@ -262,6 +263,15 @@ for (const kind of MATH_KINDS) {
   };
 }
 
+// The what-if shots; a world shot may have one cast member in it (named, or already copied in).
+for (const kind of WHATIF_KINDS) {
+  SHOT[kind] = (s, cast) => {
+    const out = WHATIF_SHOT[kind](s);
+    if (out && kind === 'world' && (s.a || cast.some((c) => c.id === s.who))) out.a = emptyHanded(personOf(cast, s));
+    return out;
+  };
+}
+
 /** Word index the shot cuts in on: the first word (after the previous cut) that contains its cue. */
 const bare = (w) => String(w).replace(/[।,!?.…'"“”‘’:;()-]/g, '').trim();
 function cueIndex(words, cue, after) {
@@ -336,7 +346,8 @@ function checkDramaVisual(v, { cast = [], narration = '' } = {}) {
       last = ats[i];
     }
   });
-  return { type: 'drama', shots: out };
+  const note = clip(v.note, WHATIF_LIMIT.note); // the "imagined situation" sign of a what-if film
+  return { type: 'drama', shots: out, ...(note ? { note } : {}) };
 }
 
 /** Script-prompt lines for drama mode: the cast, the shots and their kinds. */

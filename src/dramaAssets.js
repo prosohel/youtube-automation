@@ -12,6 +12,9 @@
 const { OBJECT_NAMES, OBJECT_AT, WHERE, TALL, nameOf, isReady, whereOf, checkObjects, needsGround } = require('./dramaObjects');
 
 const log = (...a) => require('./util').log(...a);
+const isWhatIf = () => require('./config').scriptMode === 'whatif';
+/** What the artist is told the film is. */
+const filmKind = () => (isWhatIf() ? 'short animated Bangla "What if?" science film (a paper-cut look)' : 'short animated Bangladeshi family/school drama');
 
 const TAGS = ['g', 'rect', 'circle', 'ellipse', 'path', 'polygon', 'polyline', 'line'];
 // What is NOT here is dropped with everything inside it: script, style, foreignObject, image, use, a, text, defs,
@@ -392,7 +395,7 @@ function sceneryShots(script) {
 const DRAW_RULES = `- Flat colours, the same cartoon look as the cast: warm earthy palette (greens #3f9a72, #8fbf6a, browns #9a6a43, #7a5233, creams #fbf6ea, #e9dcc0, reds #d9483c, yellows #f1c63d, blues #3b7bd4) and ONE dark brown outline colour #5a3524 (stroke="#5a3524" stroke-linejoin="round") on the main shapes. The outline width is set when drawing, so give stroke-width 4.
 - Use ONLY these elements: g, rect, circle, ellipse, path, polygon, polyline, line. Colours as hex in fill / stroke attributes. NOT allowed (they are dropped): gradients, filters, defs, style, text, image, use, animation, class, url(...), named CSS variables.`;
 
-const assetPrompt = (script, shots) => `You are the set designer of a short animated Bangladeshi family/school drama. The fixed places (home, bedroom, study, kitchen, classroom, coaching, street, village, office, shop, plain) already have walls, floors and a few furniture pieces. Draw the extra scenery and props this story needs that those places do NOT have, so each place looks like this story's own.
+const assetPrompt = (script, shots) => `You are the set designer of a ${filmKind()}. The fixed places (home, bedroom, study, kitchen, classroom, coaching, street, village, office, shop, plain) already have walls, floors and a few furniture pieces. Draw the extra scenery and props this story needs that those places do NOT have, so each place looks like this story's own.
 
 STORY: ${script.title || ''}. ${script.description || ''}
 SHOTS (scene/shot index, its place, the line spoken):
@@ -425,7 +428,7 @@ const OBJECT_SCHEMA = {
 
 const SPOT = { air: 'flies or floats in the air', top: 'stands on a table', big: 'stands on the ground beside the people', low: 'lies or sits on the floor' };
 
-const objectPrompt = (script, list) => `You draw the props of a short animated Bangladeshi family/school drama. Draw each of these ${list.length} objects, every one of them, as they look in Bangladesh.
+const objectPrompt = (script, list) => `You draw the props of a ${filmKind()}. Draw each of these ${list.length} objects, every one of them, as they look in Bangladesh.
 
 STORY: ${script.title || ''}. ${script.description || ''}
 OBJECTS:
@@ -507,7 +510,7 @@ async function withAssets(script, { ask } = {}) {
     const found = [];
     // scenery first: its prompt reads the shots' objects before the drawings land in them
     const scenery = withScenery(script, askJson, found);
-    await Promise.all([scenery, drawMissing(script || {}, askJson)]);
+    await Promise.all([scenery, drawMissing(script || {}, askJson), ...(isWhatIf() ? [require('./whatIf').drawHeroes(script || {}, askJson)] : [])]);
     if (found.length) {
       addMissing(script, found);
       await drawMissing(script, askJson);

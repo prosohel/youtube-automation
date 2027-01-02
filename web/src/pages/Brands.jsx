@@ -13,7 +13,7 @@ const LOOK_KEYS = ['THEME', 'VISUALS', 'DESIGN_MODE', 'DESIGN_MINUTES', 'THUMB_S
 const SIGN_IN_KEYS = ['YOUTUBE_TOKEN', 'TIKTOK_ACCESS_TOKEN', 'TIKTOK_REFRESH_TOKEN'];
 
 // Script modes with characters who talk: each has a voice of its own.
-const CAST_MODES = ['drama', 'mathstory', 'story', 'auto'];
+const CAST_MODES = ['drama', 'mathstory', 'whatif', 'story', 'auto'];
 
 const pick = (schema, keys) => keys.map((k) => schema.find((s) => s.key === k)).filter(Boolean);
 const enc = encodeURIComponent;

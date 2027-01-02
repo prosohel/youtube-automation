@@ -56,6 +56,7 @@ function viaClaudeCode({ prompt, schema, tools = [], cwd: dir = null, timeoutSec
     '--json-schema', JSON.stringify(schema), // CLI validates the answer against the schema
     '--system-prompt', SYSTEM,
     '--tools', tools.join(','), // default none: it only writes text (the critic gets Read for its sheet)
+    ...(tools.includes('WebSearch') ? ['--allowedTools', 'WebSearch'] : []), // a headless run cannot be asked for permission
     '--strict-mcp-config', // no MCP servers
     '--setting-sources', '', // no user/project settings, hooks or plugins
     '--disable-slash-commands',

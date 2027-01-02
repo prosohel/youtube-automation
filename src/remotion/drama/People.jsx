@@ -919,7 +919,7 @@ const SIT_DROP = 170; // a seated person's upper body is this much lower than a 
  * voice ends, so a raised hand settles instead of snapping down). Poses sit and walk move the body as well as the arms.
  */
 // `grown`: a small child drawn at a grown person's height (a portrait, a call, a bed), so the crop still fits.
-const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW, grown = false }) => {
+const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', mood = 'neutral', pose = 'stand', hold = '', talking = false, gesture = talking ? 1 : 0, t = 0, seed = 1, flip = false, accent, ink = SW, grown = false, shadow = true }) => {
   const ln = { stroke: OUT, strokeWidth: ink, strokeLinejoin: 'round' };
   const [tone, toneShade] = SKIN[skin] || SKIN[2];
   const cloth = CLOTH[color] || CLOTH.blue;
@@ -1047,7 +1047,7 @@ const PersonDrawn = ({ kind = 'woman', skin = '2', color = 'blue', outfit = '', 
 
   return inked(
     <g transform={`${flip ? `translate(${PERSON_W} 0) scale(-1 1)` : ''} translate(200 1000) scale(${shrink}) translate(-200 -1000)`}>
-      {pose === 'lie' ? null : <ellipse cx={200} cy={962} rx={130} ry={16} fill="rgba(0,0,0,0.18)" />}
+      {pose === 'lie' || !shadow ? null : <ellipse cx={200} cy={962} rx={130} ry={16} fill="rgba(0,0,0,0.18)" />}
       <g transform={`translate(0 ${breathe + bob}) rotate(${lean + (pose === 'run' ? 7 : 0)} 200 900)`}>
         {upper}
         {armsAndHeld}

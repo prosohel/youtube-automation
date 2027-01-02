@@ -9,6 +9,7 @@ import { Objects } from './Objects';
 import { Place } from './Places';
 import { lined, lineLook, LINE_INK } from './Line';
 import { CountShot, FigureShot, PartsShot, SumShot } from './MathShots';
+import { AskShot, BigShot, TimerShot, WorldShot } from './WhatIfShots';
 import { CallScreen, CalendarScreen, ChatScreen, ClockScreen, IncomingScreen, NotebookScreen, ResultsScreen, ScoreScreen, TextScreen } from './Screens';
 
 /*
@@ -29,7 +30,8 @@ export function shotStarts(shots, narration, voiceFrames, wordFrames) {
   shots.forEach((s, i) => {
     const word = i === 0 ? 0 : Math.round(starts[Math.min(s.at, starts.length - 1)] ?? 0) - 1;
     const prev = i === 0 ? -Infinity : out[i - 1];
-    out.push(i === 0 ? 0 : Math.max(prev + 12, word)); // at least 12 frames per shot
+    const hold = i > 0 && shots[i - 1].kind === 'big' ? 24 : 12; // at least 12 frames per shot; a giant word ("না!") needs time to land
+    out.push(i === 0 ? 0 : Math.max(prev + hold, word));
   });
   return out;
 }
@@ -325,6 +327,14 @@ const Shot = ({ s, W, H, lf, dur, talking, gesture, spoken }) => {
       return <PartsShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
     case 'figure':
       return <FigureShot s={s} W={W} H={H} lf={lf} dur={dur} talking={talking} gesture={gesture} />;
+    case 'world':
+      return <WorldShot s={s} W={W} H={H} lf={lf} dur={dur} gesture={gesture} />;
+    case 'big':
+      return <BigShot s={s} W={W} H={H} lf={lf} />;
+    case 'timer':
+      return <TimerShot s={s} W={W} H={H} lf={lf} dur={dur} />;
+    case 'ask':
+      return <AskShot s={s} W={W} H={H} lf={lf} />;
     case 'text':
       return <TextScreen s={s} W={W} H={H} lf={lf} />;
     default:
